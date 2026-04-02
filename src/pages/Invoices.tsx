@@ -276,9 +276,11 @@ export default function Invoices() {
     inv.painting_company.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const filteredCatalogItems = catalogItems.filter(c =>
-    c.name.toLowerCase().includes(itemSearch.toLowerCase())
-  );
+  const getFilteredCatalogItems = (search: string) => {
+    return catalogItems.filter(c =>
+      c.name.toLowerCase().includes(search.toLowerCase())
+    );
+  };
 
   const getStatusBadge = (status: string) => {
     const cls = status === 'enviada' ? 'status-enviada' : status === 'em_andamento' ? 'status-andamento' : 'status-recebida';
