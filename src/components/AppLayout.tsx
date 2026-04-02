@@ -43,7 +43,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
       )}>
         <div className="flex items-center justify-between p-4 border-b border-sidebar-border">
-          {!collapsed && <h1 className="text-lg font-bold text-sidebar-primary">AlumControl</h1>}
+          {!collapsed && <h1 className="text-lg font-bold text-sidebar-primary">PerfMax</h1>}
           <Button variant="ghost" size="icon" onClick={() => setCollapsed(!collapsed)} className="hidden lg:flex text-sidebar-foreground hover:bg-sidebar-accent">
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </Button>
