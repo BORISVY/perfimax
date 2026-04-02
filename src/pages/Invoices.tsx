@@ -336,9 +336,6 @@ export default function Invoices() {
                   <div>
                     <div className="flex justify-between items-center mb-3">
                       <h3 className="font-semibold text-foreground">Itens da Nota</h3>
-                      <Button variant="outline" size="sm" onClick={addItemToList}>
-                        <Plus className="h-4 w-4 mr-1" />Adicionar Item
-                      </Button>
                     </div>
 
                     {newItems.map((item, index) => (
@@ -355,18 +352,20 @@ export default function Invoices() {
                               <Label className="text-xs">Perfil</Label>
                               <div className="relative">
                                 <Input placeholder="Buscar perfil..."
-                                  value={item.catalog_item_id ? catalogItems.find(c => c.id === item.catalog_item_id)?.name || '' : itemSearch}
+                                  value={item.catalog_item_id ? catalogItems.find(c => c.id === item.catalog_item_id)?.name || '' : (itemSearches[index] || '')}
                                   onChange={(e) => {
-                                    setItemSearch(e.target.value);
+                                    setItemSearches(prev => ({ ...prev, [index]: e.target.value }));
+                                    setActiveSearchIndex(index);
                                     if (item.catalog_item_id) updateItem(index, 'catalog_item_id', '');
                                   }}
-                                  onFocus={() => setItemSearch('')}
+                                  onFocus={() => { setActiveSearchIndex(index); if (!item.catalog_item_id) setItemSearches(prev => ({ ...prev, [index]: prev[index] || '' })); }}
+                                  onBlur={() => setTimeout(() => setActiveSearchIndex(null), 200)}
                                 />
-                                {(itemSearch || !item.catalog_item_id) && itemSearch.length > 0 && (
+                                {activeSearchIndex === index && !item.catalog_item_id && (itemSearches[index] || '').length > 0 && (
                                   <div className="absolute z-10 w-full mt-1 bg-card border rounded-md shadow-lg max-h-40 overflow-y-auto">
-                                    {filteredCatalogItems.map(cat => (
+                                    {getFilteredCatalogItems(itemSearches[index] || '').map(cat => (
                                       <button key={cat.id} className="w-full text-left px-3 py-2 text-sm hover:bg-accent"
-                                        onClick={() => { updateItem(index, 'catalog_item_id', cat.id); setItemSearch(''); }}>
+                                        onClick={() => { updateItem(index, 'catalog_item_id', cat.id); setItemSearches(prev => ({ ...prev, [index]: '' })); setActiveSearchIndex(null); }}>
                                         {cat.name} - {cat.theoretical_weight} kg/m
                                       </button>
                                     ))}
@@ -424,6 +423,10 @@ export default function Invoices() {
                         </CardContent>
                       </Card>
                     ))}
+
+                    <Button variant="outline" size="sm" onClick={addItemToList} className="w-full">
+                      <Plus className="h-4 w-4 mr-1" />Adicionar Item
+                    </Button>
                   </div>
 
                   {newItems.length > 0 && (
