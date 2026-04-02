@@ -14,16 +14,298 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      invoice_items: {
+        Row: {
+          bar_quantity: number
+          catalog_item_id: string
+          color: Database["public"]["Enums"]["paint_color"]
+          created_at: string
+          divergence_index: number
+          id: string
+          invoice_id: string
+          item_name: string
+          pending_quantity: number
+          received_quantity: number
+          size_meters: number
+          theoretical_total_weight: number
+          theoretical_weight: number
+          updated_at: string
+          weight: number
+        }
+        Insert: {
+          bar_quantity?: number
+          catalog_item_id: string
+          color: Database["public"]["Enums"]["paint_color"]
+          created_at?: string
+          divergence_index?: number
+          id?: string
+          invoice_id: string
+          item_name: string
+          pending_quantity?: number
+          received_quantity?: number
+          size_meters: number
+          theoretical_total_weight?: number
+          theoretical_weight?: number
+          updated_at?: string
+          weight?: number
+        }
+        Update: {
+          bar_quantity?: number
+          catalog_item_id?: string
+          color?: Database["public"]["Enums"]["paint_color"]
+          created_at?: string
+          divergence_index?: number
+          id?: string
+          invoice_id?: string
+          item_name?: string
+          pending_quantity?: number
+          received_quantity?: number
+          size_meters?: number
+          theoretical_total_weight?: number
+          theoretical_weight?: number
+          updated_at?: string
+          weight?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_items_catalog_item_id_fkey"
+            columns: ["catalog_item_id"]
+            isOneToOne: false
+            referencedRelation: "items_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_items_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoices: {
+        Row: {
+          company: string
+          created_at: string
+          created_by: string
+          id: string
+          invoice_date: string
+          invoice_number: string
+          painting_company: string
+          status: Database["public"]["Enums"]["invoice_status"]
+          total_divergence_index: number
+          total_weight: number
+          updated_at: string
+        }
+        Insert: {
+          company: string
+          created_at?: string
+          created_by: string
+          id?: string
+          invoice_date?: string
+          invoice_number: string
+          painting_company: string
+          status?: Database["public"]["Enums"]["invoice_status"]
+          total_divergence_index?: number
+          total_weight?: number
+          updated_at?: string
+        }
+        Update: {
+          company?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          invoice_date?: string
+          invoice_number?: string
+          painting_company?: string
+          status?: Database["public"]["Enums"]["invoice_status"]
+          total_divergence_index?: number
+          total_weight?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      item_sizes: {
+        Row: {
+          created_at: string
+          id: string
+          item_id: string
+          size_meters: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          item_id: string
+          size_meters: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          item_id?: string
+          size_meters?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "item_sizes_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "items_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      items_catalog: {
+        Row: {
+          created_at: string
+          extrusora: string
+          id: string
+          name: string
+          theoretical_weight: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          extrusora?: string
+          id?: string
+          name: string
+          theoretical_weight?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          extrusora?: string
+          id?: string
+          name?: string
+          theoretical_weight?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          approved: boolean
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          approved?: boolean
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          approved?: boolean
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      receiving_entries: {
+        Row: {
+          bars_per_package: number
+          created_at: string
+          created_by: string
+          id: string
+          invoice_id: string
+          invoice_item_id: string
+          notes: string | null
+          packages: number
+          received_at: string
+          total_bars: number
+        }
+        Insert: {
+          bars_per_package: number
+          created_at?: string
+          created_by: string
+          id?: string
+          invoice_id: string
+          invoice_item_id: string
+          notes?: string | null
+          packages: number
+          received_at?: string
+          total_bars: number
+        }
+        Update: {
+          bars_per_package?: number
+          created_at?: string
+          created_by?: string
+          id?: string
+          invoice_id?: string
+          invoice_item_id?: string
+          notes?: string | null
+          packages?: number
+          received_at?: string
+          total_bars?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receiving_entries_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receiving_entries_invoice_item_id_fkey"
+            columns: ["invoice_item_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_approved: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
+      invoice_status: "enviada" | "em_andamento" | "recebida"
+      paint_color:
+        | "branca"
+        | "preta"
+        | "amadeirado"
+        | "natural"
+        | "preto_microtexturizado"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +432,16 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+      invoice_status: ["enviada", "em_andamento", "recebida"],
+      paint_color: [
+        "branca",
+        "preta",
+        "amadeirado",
+        "natural",
+        "preto_microtexturizado",
+      ],
+    },
   },
 } as const
