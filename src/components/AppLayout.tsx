@@ -101,7 +101,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)}>
             <Menu className="h-5 w-5" />
           </Button>
-          <h1 className="font-semibold text-foreground">AlumControl</h1>
+          <h1 className="font-semibold text-foreground">PerfMax</h1>
         </header>
         <div className="flex-1 overflow-auto p-4 lg:p-6">
           {children}
