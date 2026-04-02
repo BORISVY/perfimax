@@ -62,7 +62,8 @@ export default function Invoices() {
     theoretical_weight: number;
   }[]>([]);
 
-  const [itemSearch, setItemSearch] = useState('');
+  const [itemSearches, setItemSearches] = useState<Record<number, string>>({});
+  const [activeSearchIndex, setActiveSearchIndex] = useState<number | null>(null);
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
 
   useEffect(() => {
