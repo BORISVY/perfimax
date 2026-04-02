@@ -43,7 +43,7 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md animate-fade-in">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold text-primary">AlumControl</CardTitle>
+          <CardTitle className="text-2xl font-bold text-primary">PerfMax</CardTitle>
           <CardDescription>
             {isSignUp ? 'Crie sua conta para acessar o sistema' : 'Faça login para acessar o sistema'}
           </CardDescription>
