@@ -230,6 +230,8 @@ export default function Invoices() {
     setNewItems([]);
     setIsCreateOpen(false);
     setEditingInvoice(null);
+    setItemSearches({});
+    setActiveSearchIndex(null);
   };
 
   const handleEdit = async (invoice: Invoice) => {
