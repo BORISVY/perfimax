@@ -7,8 +7,11 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import { Search, Package } from 'lucide-react';
+import { Package, Edit, AlertTriangle } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
 
 type Invoice = Database['public']['Tables']['invoices']['Row'];
@@ -30,8 +33,17 @@ export default function Receiving() {
   const [selectedItemId, setSelectedItemId] = useState('');
   const [packages, setPackages] = useState(0);
   const [barsPerPackage, setBarsPerPackage] = useState(0);
-  const [filters, setFilters] = useState({ search: '', company: '', painting_company: '', color: '', status: '' });
+  const [returnInvoiceNumber, setReturnInvoiceNumber] = useState('');
+  const [isScrap, setIsScrap] = useState(false);
+  const [filters, setFilters] = useState({ search: '', painting_company: '' });
   const [receivingHistory, setReceivingHistory] = useState<any[]>([]);
+
+  // Edit state
+  const [editingEntry, setEditingEntry] = useState<any>(null);
+  const [editPackages, setEditPackages] = useState(0);
+  const [editBarsPerPackage, setEditBarsPerPackage] = useState(0);
+  const [editReturnInvoice, setEditReturnInvoice] = useState('');
+  const [editIsScrap, setEditIsScrap] = useState(false);
 
   useEffect(() => {
     fetchInvoices();
@@ -60,28 +72,28 @@ export default function Receiving() {
   };
 
   const handleReceive = async () => {
-    if (!user || !selectedItemId || packages <= 0 || barsPerPackage <= 0) {
-      toast.error('Preencha todos os campos corretamente.');
+    if (!user || !selectedItemId || packages <= 0 || barsPerPackage <= 0 || !returnInvoiceNumber.trim()) {
+      toast.error('Preencha todos os campos, incluindo o número da nota de retorno.');
       return;
     }
 
-    const totalBars = packages * barsPerPackage;
+    const totalBarsCalc = packages * barsPerPackage;
     const item = invoiceItems.find(i => i.id === selectedItemId);
     if (!item) return;
 
     try {
-      // Insert receiving entry
       await supabase.from('receiving_entries').insert({
         invoice_item_id: selectedItemId,
         invoice_id: selectedInvoiceId,
         packages,
         bars_per_package: barsPerPackage,
-        total_bars: totalBars,
+        total_bars: totalBarsCalc,
         created_by: user.id,
-      });
+        return_invoice_number: returnInvoiceNumber.trim(),
+        is_scrap: isScrap,
+      } as any);
 
-      // Update item quantities
-      const newReceived = item.received_quantity + totalBars;
+      const newReceived = item.received_quantity + totalBarsCalc;
       const newPending = item.bar_quantity - newReceived;
 
       await supabase.from('invoice_items').update({
@@ -89,23 +101,11 @@ export default function Receiving() {
         pending_quantity: Math.max(0, newPending),
       }).eq('id', selectedItemId);
 
-      // Check if all items of the invoice are fully received
-      const { data: allItems } = await supabase.from('invoice_items').select('*').eq('invoice_id', selectedInvoiceId);
-      if (allItems) {
-        const updatedItems = allItems.map(i =>
-          i.id === selectedItemId ? { ...i, received_quantity: newReceived, pending_quantity: Math.max(0, newPending) } : i
-        );
-        const allReceived = updatedItems.every(i => i.pending_quantity <= 0);
-        const someReceived = updatedItems.some(i => i.received_quantity > 0);
+      await updateInvoiceStatus(selectedInvoiceId, selectedItemId, newReceived, newPending);
 
-        const newStatus = allReceived ? 'recebida' : someReceived ? 'em_andamento' : 'enviada';
-        await supabase.from('invoices').update({ status: newStatus as any }).eq('id', selectedInvoiceId);
-      }
-
-      toast.success(`${totalBars} barras recebidas com sucesso!`);
-      setPackages(0);
-      setBarsPerPackage(0);
-      setSelectedItemId('');
+      const label = isScrap ? 'sucateadas' : 'recebidas';
+      toast.success(`${totalBarsCalc} barras ${label} com sucesso!`);
+      resetForm();
       fetchInvoiceItems(selectedInvoiceId);
       fetchInvoices();
       fetchHistory();
@@ -114,10 +114,79 @@ export default function Receiving() {
     }
   };
 
+  const updateInvoiceStatus = async (invoiceId: string, updatedItemId: string, newReceived: number, newPending: number) => {
+    const { data: allItems } = await supabase.from('invoice_items').select('*').eq('invoice_id', invoiceId);
+    if (allItems) {
+      const updatedItems = allItems.map(i =>
+        i.id === updatedItemId ? { ...i, received_quantity: newReceived, pending_quantity: Math.max(0, newPending) } : i
+      );
+      const allReceived = updatedItems.every(i => i.pending_quantity <= 0);
+      const someReceived = updatedItems.some(i => i.received_quantity > 0);
+      const newStatus = allReceived ? 'recebida' : someReceived ? 'em_andamento' : 'enviada';
+      await supabase.from('invoices').update({ status: newStatus as any }).eq('id', invoiceId);
+    }
+  };
+
+  const resetForm = () => {
+    setPackages(0);
+    setBarsPerPackage(0);
+    setReturnInvoiceNumber('');
+    setIsScrap(false);
+    setSelectedItemId('');
+  };
+
+  const handleEditOpen = (entry: any) => {
+    setEditingEntry(entry);
+    setEditPackages(entry.packages);
+    setEditBarsPerPackage(entry.bars_per_package);
+    setEditReturnInvoice(entry.return_invoice_number || '');
+    setEditIsScrap(entry.is_scrap || false);
+  };
+
+  const handleEditSave = async () => {
+    if (!editingEntry || editPackages <= 0 || editBarsPerPackage <= 0) {
+      toast.error('Valores inválidos.');
+      return;
+    }
+
+    const oldTotal = editingEntry.total_bars;
+    const newTotal = editPackages * editBarsPerPackage;
+    const diff = newTotal - oldTotal;
+
+    try {
+      await supabase.from('receiving_entries').update({
+        packages: editPackages,
+        bars_per_package: editBarsPerPackage,
+        total_bars: newTotal,
+        return_invoice_number: editReturnInvoice,
+        is_scrap: editIsScrap,
+      } as any).eq('id', editingEntry.id);
+
+      // Adjust item quantities
+      const { data: item } = await supabase.from('invoice_items').select('*').eq('id', editingEntry.invoice_item_id).single();
+      if (item) {
+        const newReceived = item.received_quantity + diff;
+        const newPending = item.bar_quantity - newReceived;
+        await supabase.from('invoice_items').update({
+          received_quantity: Math.max(0, newReceived),
+          pending_quantity: Math.max(0, newPending),
+        }).eq('id', item.id);
+
+        await updateInvoiceStatus(editingEntry.invoice_id, item.id, Math.max(0, newReceived), Math.max(0, newPending));
+      }
+
+      toast.success('Lançamento atualizado com sucesso!');
+      setEditingEntry(null);
+      fetchHistory();
+      fetchInvoices();
+    } catch (err: any) {
+      toast.error(err.message || 'Erro ao atualizar');
+    }
+  };
+
   const filteredInvoices = invoices.filter(inv => {
     if (filters.search && !inv.invoice_number.toLowerCase().includes(filters.search.toLowerCase()) &&
       !inv.company.toLowerCase().includes(filters.search.toLowerCase())) return false;
-    if (filters.company && !inv.company.toLowerCase().includes(filters.company.toLowerCase())) return false;
     if (filters.painting_company && !inv.painting_company.toLowerCase().includes(filters.painting_company.toLowerCase())) return false;
     return true;
   });
@@ -192,6 +261,21 @@ export default function Receiving() {
               </div>
             )}
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Nº Nota de Retorno *</Label>
+                <Input placeholder="Número da nota de retorno..."
+                  value={returnInvoiceNumber} onChange={(e) => setReturnInvoiceNumber(e.target.value)} />
+              </div>
+              <div className="flex items-center gap-3 pt-6">
+                <Switch checked={isScrap} onCheckedChange={setIsScrap} />
+                <Label className="flex items-center gap-2">
+                  <AlertTriangle className={`h-4 w-4 ${isScrap ? 'text-destructive' : 'text-muted-foreground'}`} />
+                  Sucateio {isScrap && <Badge variant="destructive" className="text-xs">Sucata</Badge>}
+                </Label>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label>Qtd de Pacotes</Label>
@@ -210,7 +294,7 @@ export default function Receiving() {
             </div>
 
             <Button onClick={handleReceive} disabled={!selectedItemId || totalBars <= 0} className="w-full md:w-auto">
-              Confirmar Recebimento
+              {isScrap ? 'Confirmar Sucateio' : 'Confirmar Recebimento'}
             </Button>
           </CardContent>
         </Card>
@@ -222,36 +306,88 @@ export default function Receiving() {
           <CardTitle className="text-lg">Histórico de Recebimentos</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Data</TableHead>
-                <TableHead>Nota</TableHead>
-                <TableHead>Item</TableHead>
-                <TableHead>Cor</TableHead>
-                <TableHead>Pacotes</TableHead>
-                <TableHead>Barras/Pacote</TableHead>
-                <TableHead>Total</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {receivingHistory.length === 0 ? (
-                <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Nenhum recebimento registrado</TableCell></TableRow>
-              ) : receivingHistory.map(entry => (
-                <TableRow key={entry.id}>
-                  <TableCell>{new Date(entry.received_at).toLocaleDateString('pt-BR')}</TableCell>
-                  <TableCell>{entry.invoices?.invoice_number}</TableCell>
-                  <TableCell>{entry.invoice_items?.item_name}</TableCell>
-                  <TableCell>{PAINT_COLORS.find(c => c.value === entry.invoice_items?.color)?.label}</TableCell>
-                  <TableCell>{entry.packages}</TableCell>
-                  <TableCell>{entry.bars_per_package}</TableCell>
-                  <TableCell className="font-bold">{entry.total_bars}</TableCell>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Data</TableHead>
+                  <TableHead>Nota Envio</TableHead>
+                  <TableHead>Nota Retorno</TableHead>
+                  <TableHead>Item</TableHead>
+                  <TableHead>Cor</TableHead>
+                  <TableHead>Pacotes</TableHead>
+                  <TableHead>Barras/Pct</TableHead>
+                  <TableHead>Total</TableHead>
+                  <TableHead>Tipo</TableHead>
+                  {isAdmin && <TableHead>Ações</TableHead>}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {receivingHistory.length === 0 ? (
+                  <TableRow><TableCell colSpan={10} className="text-center py-8 text-muted-foreground">Nenhum recebimento registrado</TableCell></TableRow>
+                ) : receivingHistory.map(entry => (
+                  <TableRow key={entry.id}>
+                    <TableCell>{new Date(entry.received_at).toLocaleDateString('pt-BR')}</TableCell>
+                    <TableCell>{entry.invoices?.invoice_number}</TableCell>
+                    <TableCell>{entry.return_invoice_number || '-'}</TableCell>
+                    <TableCell>{entry.invoice_items?.item_name}</TableCell>
+                    <TableCell>{PAINT_COLORS.find(c => c.value === entry.invoice_items?.color)?.label}</TableCell>
+                    <TableCell>{entry.packages}</TableCell>
+                    <TableCell>{entry.bars_per_package}</TableCell>
+                    <TableCell className="font-bold">{entry.total_bars}</TableCell>
+                    <TableCell>
+                      {entry.is_scrap ? (
+                        <Badge variant="destructive" className="text-xs">Sucata</Badge>
+                      ) : (
+                        <Badge variant="secondary" className="text-xs">Normal</Badge>
+                      )}
+                    </TableCell>
+                    {isAdmin && (
+                      <TableCell>
+                        <Button variant="ghost" size="icon" onClick={() => handleEditOpen(entry)}>
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    )}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
+
+      {/* Edit Dialog */}
+      <Dialog open={!!editingEntry} onOpenChange={(open) => !open && setEditingEntry(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Editar Lançamento</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Nº Nota de Retorno</Label>
+              <Input value={editReturnInvoice} onChange={e => setEditReturnInvoice(e.target.value)} />
+            </div>
+            <div className="flex items-center gap-3">
+              <Switch checked={editIsScrap} onCheckedChange={setEditIsScrap} />
+              <Label>Sucateio</Label>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Qtd Pacotes</Label>
+                <Input type="number" min={1} value={editPackages} onChange={e => setEditPackages(Number(e.target.value))} />
+              </div>
+              <div className="space-y-2">
+                <Label>Barras/Pacote</Label>
+                <Input type="number" min={1} value={editBarsPerPackage} onChange={e => setEditBarsPerPackage(Number(e.target.value))} />
+              </div>
+            </div>
+            <div className="p-3 bg-muted rounded-md text-center">
+              <p className="text-sm text-muted-foreground">Total de Barras</p>
+              <p className="text-2xl font-bold">{editPackages * editBarsPerPackage}</p>
+            </div>
+            <Button onClick={handleEditSave} className="w-full">Salvar Alterações</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
