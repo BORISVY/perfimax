@@ -219,9 +219,11 @@ export type Database = {
           id: string
           invoice_id: string
           invoice_item_id: string
+          is_scrap: boolean
           notes: string | null
           packages: number
           received_at: string
+          return_invoice_number: string
           total_bars: number
         }
         Insert: {
@@ -231,9 +233,11 @@ export type Database = {
           id?: string
           invoice_id: string
           invoice_item_id: string
+          is_scrap?: boolean
           notes?: string | null
           packages: number
           received_at?: string
+          return_invoice_number?: string
           total_bars: number
         }
         Update: {
@@ -243,9 +247,11 @@ export type Database = {
           id?: string
           invoice_id?: string
           invoice_item_id?: string
+          is_scrap?: boolean
           notes?: string | null
           packages?: number
           received_at?: string
+          return_invoice_number?: string
           total_bars?: number
         }
         Relationships: [
