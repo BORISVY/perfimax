@@ -13,6 +13,7 @@ import DashboardPage from "./pages/DashboardPage";
 import Reports from "./pages/Reports";
 import ItemsCatalog from "./pages/ItemsCatalog";
 import UsersManagement from "./pages/UsersManagement";
+import ReceivingTracker from "./pages/ReceivingTracker";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -64,6 +65,7 @@ function AppRoutes() {
       <Route path="/" element={<Navigate to="/notas" replace />} />
       <Route path="/notas" element={<ProtectedRoute><Invoices /></ProtectedRoute>} />
       <Route path="/recebimentos" element={<ProtectedRoute><Receiving /></ProtectedRoute>} />
+      <Route path="/acompanhamento" element={<ProtectedRoute><ReceivingTracker /></ProtectedRoute>} />
       <Route path="/estoque" element={<ProtectedRoute><StockSummary /></ProtectedRoute>} />
       <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
       <Route path="/relatorios" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
