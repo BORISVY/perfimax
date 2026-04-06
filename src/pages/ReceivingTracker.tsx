@@ -253,7 +253,7 @@ export default function ReceivingTracker() {
                           <TableBody>
                             {entries.map(entry => (
                               <TableRow key={entry.id}>
-                                <TableCell>{new Date(entry.received_at).toLocaleDateString('pt-BR')}</TableCell>
+                                <TableCell>{formatDateBR(entry.received_at)}</TableCell>
                                 <TableCell>{entry.return_invoice_number || '-'}</TableCell>
                                 <TableCell>{entry.invoice_items?.item_name}</TableCell>
                                 <TableCell>{PAINT_COLORS.find(c => c.value === entry.invoice_items?.color)?.label}</TableCell>
