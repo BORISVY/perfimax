@@ -6,13 +6,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Search } from 'lucide-react';
+import { formatDateBR } from '@/lib/dateUtils';
 
 const PAINT_COLORS = [
-  { value: 'branca', label: 'Branca' },
-  { value: 'preta', label: 'Preta' },
-  { value: 'amadeirado', label: 'Amadeirado' },
-  { value: 'natural', label: 'Natural' },
-  { value: 'preto_microtexturizado', label: 'Preto Microtexturizado' },
+  { value: 'branca', label: 'Branca', bg: 'bg-gray-100 dark:bg-gray-800', text: 'text-gray-800 dark:text-gray-200', headerBg: 'bg-gray-200 dark:bg-gray-700', badgeBg: 'bg-gray-300 text-gray-900 dark:bg-gray-600 dark:text-gray-100' },
+  { value: 'preta', label: 'Preta', bg: 'bg-gray-900 dark:bg-gray-950', text: 'text-white', headerBg: 'bg-gray-800 dark:bg-gray-900', badgeBg: 'bg-gray-900 text-white dark:bg-gray-800' },
+  { value: 'amadeirado', label: 'Amadeirado', bg: 'bg-amber-50 dark:bg-amber-950', text: 'text-amber-900 dark:text-amber-200', headerBg: 'bg-amber-200 dark:bg-amber-900', badgeBg: 'bg-amber-600 text-white dark:bg-amber-700' },
+  { value: 'natural', label: 'Natural', bg: 'bg-stone-100 dark:bg-stone-800', text: 'text-stone-800 dark:text-stone-200', headerBg: 'bg-stone-300 dark:bg-stone-700', badgeBg: 'bg-stone-500 text-white dark:bg-stone-600' },
+  { value: 'preto_microtexturizado', label: 'Preto Micro.', bg: 'bg-zinc-800 dark:bg-zinc-900', text: 'text-zinc-100', headerBg: 'bg-zinc-700 dark:bg-zinc-800', badgeBg: 'bg-zinc-800 text-zinc-100 dark:bg-zinc-700' },
 ];
 
 interface ItemSummary {
@@ -91,12 +92,12 @@ export default function StockSummary() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Perfil</TableHead>
-                <TableHead>Tamanho</TableHead>
+                <TableHead className="min-w-[180px]">Perfil</TableHead>
+                <TableHead className="min-w-[100px]">Tamanho</TableHead>
                 {PAINT_COLORS.map(c => (
-                  <TableHead key={c.value} className="text-center">{c.label}</TableHead>
+                  <TableHead key={c.value} className={`text-center min-w-[90px] ${c.headerBg} ${c.text} font-bold`}>{c.label}</TableHead>
                 ))}
-                <TableHead className="text-center">Total</TableHead>
+                <TableHead className="text-center min-w-[80px] bg-primary/10 font-bold">Total</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -107,13 +108,15 @@ export default function StockSummary() {
                   <TableCell className="font-medium">{item.item_name}</TableCell>
                   <TableCell>{item.size_meters.toFixed(3)} m</TableCell>
                   {PAINT_COLORS.map(c => (
-                    <TableCell key={c.value} className="text-center">
+                    <TableCell key={c.value} className={`text-center ${c.bg} ${c.text}`}>
                       {item.colors[c.label] ? (
-                        <Badge variant="secondary">{item.colors[c.label]}</Badge>
-                      ) : '-'}
+                        <span className={`inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-sm font-bold ${c.badgeBg}`}>
+                          {item.colors[c.label]}
+                        </span>
+                      ) : <span className="text-muted-foreground">-</span>}
                     </TableCell>
                   ))}
-                  <TableCell className="text-center font-bold">{item.total}</TableCell>
+                  <TableCell className="text-center font-bold text-lg bg-primary/5">{item.total}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -145,7 +148,7 @@ export default function StockSummary() {
                   <TableCell>{item.invoices?.painting_company}</TableCell>
                   <TableCell>{PAINT_COLORS.find(c => c.value === item.color)?.label}</TableCell>
                   <TableCell className="font-bold">{item.pending_quantity}</TableCell>
-                  <TableCell>{new Date(item.invoices?.invoice_date).toLocaleDateString('pt-BR')}</TableCell>
+                  <TableCell>{formatDateBR(item.invoices?.invoice_date)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

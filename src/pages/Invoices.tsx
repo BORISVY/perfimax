@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Plus, Edit, Trash2, Eye, Search } from 'lucide-react';
+import { formatDateBR } from '@/lib/dateUtils';
 import type { Database } from '@/integrations/supabase/types';
 
 type Invoice = Database['public']['Tables']['invoices']['Row'];
@@ -471,7 +472,7 @@ export default function Invoices() {
               ) : filteredInvoices.map(inv => (
                 <TableRow key={inv.id}>
                   <TableCell className="font-medium">{inv.invoice_number}</TableCell>
-                  <TableCell>{new Date(inv.invoice_date).toLocaleDateString('pt-BR')}</TableCell>
+                  <TableCell>{formatDateBR(inv.invoice_date)}</TableCell>
                   <TableCell>{inv.company}</TableCell>
                   <TableCell>{inv.painting_company}</TableCell>
                   <TableCell>{Number(inv.total_weight).toFixed(3)} kg</TableCell>
@@ -504,7 +505,7 @@ export default function Invoices() {
           {selectedInvoice && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div><p className="text-xs text-muted-foreground">Data</p><p className="font-medium">{new Date(selectedInvoice.invoice_date).toLocaleDateString('pt-BR')}</p></div>
+                <div><p className="text-xs text-muted-foreground">Data</p><p className="font-medium">{formatDateBR(selectedInvoice.invoice_date)}</p></div>
                 <div><p className="text-xs text-muted-foreground">Empresa</p><p className="font-medium">{selectedInvoice.company}</p></div>
                 <div><p className="text-xs text-muted-foreground">Pintura</p><p className="font-medium">{selectedInvoice.painting_company}</p></div>
                 <div><p className="text-xs text-muted-foreground">Status</p>{getStatusBadge(selectedInvoice.status)}</div>

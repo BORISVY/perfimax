@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { formatDateBR } from '@/lib/dateUtils';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -128,9 +129,9 @@ export default function Reports() {
       <Card>
         <CardContent className="p-6">
           <div ref={reportRef}>
-            <h1>AlumControl - Relatório</h1>
+            <h1>PerfMax - Relatório</h1>
             <p>Gerado em: {new Date().toLocaleDateString('pt-BR')} às {new Date().toLocaleTimeString('pt-BR')}</p>
-            {dateFrom && <p>Período: {new Date(dateFrom).toLocaleDateString('pt-BR')} a {dateTo ? new Date(dateTo).toLocaleDateString('pt-BR') : 'atual'}</p>}
+            {dateFrom && <p>Período: {formatDateBR(dateFrom)} a {dateTo ? formatDateBR(dateTo) : 'atual'}</p>}
 
             <div className="summary">
               <strong>Resumo:</strong> {filteredInvoices.length} notas | Peso total: {totalWeight.toFixed(2)} kg |
@@ -150,7 +151,7 @@ export default function Reports() {
                     {filteredInvoices.map(inv => (
                       <tr key={inv.id}>
                         <td>{inv.invoice_number}</td>
-                        <td>{new Date(inv.invoice_date).toLocaleDateString('pt-BR')}</td>
+                        <td>{formatDateBR(inv.invoice_date)}</td>
                         <td>{inv.company}</td>
                         <td>{inv.painting_company}</td>
                         <td className="text-right">{Number(inv.total_weight).toFixed(2)}</td>
@@ -209,7 +210,7 @@ export default function Reports() {
                       })
                       .map(entry => (
                         <tr key={entry.id}>
-                          <td>{new Date(entry.received_at).toLocaleDateString('pt-BR')}</td>
+                          <td>{formatDateBR(entry.received_at)}</td>
                           <td>{entry.invoices?.invoice_number}</td>
                           <td>{entry.invoice_items?.item_name}</td>
                           <td>{colorLabels[entry.invoice_items?.color] || entry.invoice_items?.color}</td>

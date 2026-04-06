@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import { Package, Edit, AlertTriangle } from 'lucide-react';
+import { Package, Edit, AlertTriangle, Lock, Unlock } from 'lucide-react';
 import type { Database } from '@/integrations/supabase/types';
 
 type Invoice = Database['public']['Tables']['invoices']['Row'];
@@ -35,6 +35,7 @@ export default function Receiving() {
   const [barsPerPackage, setBarsPerPackage] = useState(0);
   const [returnInvoiceNumber, setReturnInvoiceNumber] = useState('');
   const [isScrap, setIsScrap] = useState(false);
+  const [keepReturnInvoice, setKeepReturnInvoice] = useState(false);
   const [filters, setFilters] = useState({ search: '', painting_company: '' });
   const [receivingHistory, setReceivingHistory] = useState<any[]>([]);
 
@@ -130,7 +131,9 @@ export default function Receiving() {
   const resetForm = () => {
     setPackages(0);
     setBarsPerPackage(0);
-    setReturnInvoiceNumber('');
+    if (!keepReturnInvoice) {
+      setReturnInvoiceNumber('');
+    }
     setIsScrap(false);
     setSelectedItemId('');
   };
@@ -261,11 +264,21 @@ export default function Receiving() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label>Nº Nota de Retorno *</Label>
                 <Input placeholder="Número da nota de retorno..."
                   value={returnInvoiceNumber} onChange={(e) => setReturnInvoiceNumber(e.target.value)} />
+              </div>
+              <div className="flex items-center gap-3 pt-6">
+                <Switch checked={keepReturnInvoice} onCheckedChange={(checked) => {
+                  setKeepReturnInvoice(checked);
+                  if (!checked) setReturnInvoiceNumber('');
+                }} />
+                <Label className="flex items-center gap-2">
+                  {keepReturnInvoice ? <Lock className="h-4 w-4 text-primary" /> : <Unlock className="h-4 w-4 text-muted-foreground" />}
+                  Manter Nota {keepReturnInvoice && <Badge variant="outline" className="text-xs">Fixo</Badge>}
+                </Label>
               </div>
               <div className="flex items-center gap-3 pt-6">
                 <Switch checked={isScrap} onCheckedChange={setIsScrap} />

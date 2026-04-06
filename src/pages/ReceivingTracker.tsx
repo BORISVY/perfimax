@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { formatDateBR } from '@/lib/dateUtils';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -170,7 +171,7 @@ export default function ReceivingTracker() {
                   </div>
                   <Badge className={statusColors[inv.status]}>{statusLabels[inv.status]}</Badge>
                   <div className="text-sm text-muted-foreground">
-                    {new Date(inv.invoice_date).toLocaleDateString('pt-BR')}
+                    {formatDateBR(inv.invoice_date)}
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
@@ -252,7 +253,7 @@ export default function ReceivingTracker() {
                           <TableBody>
                             {entries.map(entry => (
                               <TableRow key={entry.id}>
-                                <TableCell>{new Date(entry.received_at).toLocaleDateString('pt-BR')}</TableCell>
+                                <TableCell>{formatDateBR(entry.received_at)}</TableCell>
                                 <TableCell>{entry.return_invoice_number || '-'}</TableCell>
                                 <TableCell>{entry.invoice_items?.item_name}</TableCell>
                                 <TableCell>{PAINT_COLORS.find(c => c.value === entry.invoice_items?.color)?.label}</TableCell>
@@ -310,7 +311,7 @@ export default function ReceivingTracker() {
                   <TableBody>
                     {detailInvoice.entries.map((e: any) => (
                       <TableRow key={e.id}>
-                        <TableCell>{new Date(e.received_at).toLocaleDateString('pt-BR')}</TableCell>
+                        <TableCell>{formatDateBR(e.received_at)}</TableCell>
                         <TableCell>{e.return_invoice_number || '-'}</TableCell>
                         <TableCell>{e.packages}</TableCell>
                         <TableCell>{e.bars_per_package}</TableCell>
