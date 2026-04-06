@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Search } from 'lucide-react';
+import { formatDateBR } from '@/lib/dateUtils';
 
 const PAINT_COLORS = [
   { value: 'branca', label: 'Branca' },
