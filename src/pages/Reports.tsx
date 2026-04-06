@@ -129,9 +129,9 @@ export default function Reports() {
       <Card>
         <CardContent className="p-6">
           <div ref={reportRef}>
-            <h1>AlumControl - Relatório</h1>
+            <h1>PerfMax - Relatório</h1>
             <p>Gerado em: {new Date().toLocaleDateString('pt-BR')} às {new Date().toLocaleTimeString('pt-BR')}</p>
-            {dateFrom && <p>Período: {new Date(dateFrom).toLocaleDateString('pt-BR')} a {dateTo ? new Date(dateTo).toLocaleDateString('pt-BR') : 'atual'}</p>}
+            {dateFrom && <p>Período: {formatDateBR(dateFrom)} a {dateTo ? formatDateBR(dateTo) : 'atual'}</p>}
 
             <div className="summary">
               <strong>Resumo:</strong> {filteredInvoices.length} notas | Peso total: {totalWeight.toFixed(2)} kg |
