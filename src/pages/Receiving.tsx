@@ -35,6 +35,7 @@ export default function Receiving() {
   const [barsPerPackage, setBarsPerPackage] = useState(0);
   const [returnInvoiceNumber, setReturnInvoiceNumber] = useState('');
   const [isScrap, setIsScrap] = useState(false);
+  const [keepReturnInvoice, setKeepReturnInvoice] = useState(false);
   const [filters, setFilters] = useState({ search: '', painting_company: '' });
   const [receivingHistory, setReceivingHistory] = useState<any[]>([]);
 
