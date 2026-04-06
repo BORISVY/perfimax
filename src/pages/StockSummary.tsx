@@ -9,11 +9,11 @@ import { Search } from 'lucide-react';
 import { formatDateBR } from '@/lib/dateUtils';
 
 const PAINT_COLORS = [
-  { value: 'branca', label: 'Branca' },
-  { value: 'preta', label: 'Preta' },
-  { value: 'amadeirado', label: 'Amadeirado' },
-  { value: 'natural', label: 'Natural' },
-  { value: 'preto_microtexturizado', label: 'Preto Microtexturizado' },
+  { value: 'branca', label: 'Branca', bg: 'bg-gray-100 dark:bg-gray-800', text: 'text-gray-800 dark:text-gray-200', headerBg: 'bg-gray-200 dark:bg-gray-700', badgeBg: 'bg-gray-300 text-gray-900 dark:bg-gray-600 dark:text-gray-100' },
+  { value: 'preta', label: 'Preta', bg: 'bg-gray-900 dark:bg-gray-950', text: 'text-white', headerBg: 'bg-gray-800 dark:bg-gray-900', badgeBg: 'bg-gray-900 text-white dark:bg-gray-800' },
+  { value: 'amadeirado', label: 'Amadeirado', bg: 'bg-amber-50 dark:bg-amber-950', text: 'text-amber-900 dark:text-amber-200', headerBg: 'bg-amber-200 dark:bg-amber-900', badgeBg: 'bg-amber-600 text-white dark:bg-amber-700' },
+  { value: 'natural', label: 'Natural', bg: 'bg-stone-100 dark:bg-stone-800', text: 'text-stone-800 dark:text-stone-200', headerBg: 'bg-stone-300 dark:bg-stone-700', badgeBg: 'bg-stone-500 text-white dark:bg-stone-600' },
+  { value: 'preto_microtexturizado', label: 'Preto Micro.', bg: 'bg-zinc-800 dark:bg-zinc-900', text: 'text-zinc-100', headerBg: 'bg-zinc-700 dark:bg-zinc-800', badgeBg: 'bg-zinc-800 text-zinc-100 dark:bg-zinc-700' },
 ];
 
 interface ItemSummary {
