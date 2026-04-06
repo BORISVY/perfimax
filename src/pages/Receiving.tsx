@@ -131,7 +131,9 @@ export default function Receiving() {
   const resetForm = () => {
     setPackages(0);
     setBarsPerPackage(0);
-    setReturnInvoiceNumber('');
+    if (!keepReturnInvoice) {
+      setReturnInvoiceNumber('');
+    }
     setIsScrap(false);
     setSelectedItemId('');
   };
