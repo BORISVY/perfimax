@@ -472,7 +472,7 @@ export default function Invoices() {
               ) : filteredInvoices.map(inv => (
                 <TableRow key={inv.id}>
                   <TableCell className="font-medium">{inv.invoice_number}</TableCell>
-                  <TableCell>{new Date(inv.invoice_date).toLocaleDateString('pt-BR')}</TableCell>
+                  <TableCell>{formatDateBR(inv.invoice_date)}</TableCell>
                   <TableCell>{inv.company}</TableCell>
                   <TableCell>{inv.painting_company}</TableCell>
                   <TableCell>{Number(inv.total_weight).toFixed(3)} kg</TableCell>
