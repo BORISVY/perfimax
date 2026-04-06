@@ -108,13 +108,15 @@ export default function StockSummary() {
                   <TableCell className="font-medium">{item.item_name}</TableCell>
                   <TableCell>{item.size_meters.toFixed(3)} m</TableCell>
                   {PAINT_COLORS.map(c => (
-                    <TableCell key={c.value} className="text-center">
+                    <TableCell key={c.value} className={`text-center ${c.bg} ${c.text}`}>
                       {item.colors[c.label] ? (
-                        <Badge variant="secondary">{item.colors[c.label]}</Badge>
-                      ) : '-'}
+                        <span className={`inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-sm font-bold ${c.badgeBg}`}>
+                          {item.colors[c.label]}
+                        </span>
+                      ) : <span className="text-muted-foreground">-</span>}
                     </TableCell>
                   ))}
-                  <TableCell className="text-center font-bold">{item.total}</TableCell>
+                  <TableCell className="text-center font-bold text-lg bg-primary/5">{item.total}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
