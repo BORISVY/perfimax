@@ -171,7 +171,7 @@ export default function ReceivingTracker() {
                   </div>
                   <Badge className={statusColors[inv.status]}>{statusLabels[inv.status]}</Badge>
                   <div className="text-sm text-muted-foreground">
-                    {new Date(inv.invoice_date).toLocaleDateString('pt-BR')}
+                    {formatDateBR(inv.invoice_date)}
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
