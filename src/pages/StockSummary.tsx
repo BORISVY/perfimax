@@ -146,7 +146,7 @@ export default function StockSummary() {
                   <TableCell>{item.invoices?.painting_company}</TableCell>
                   <TableCell>{PAINT_COLORS.find(c => c.value === item.color)?.label}</TableCell>
                   <TableCell className="font-bold">{item.pending_quantity}</TableCell>
-                  <TableCell>{new Date(item.invoices?.invoice_date).toLocaleDateString('pt-BR')}</TableCell>
+                  <TableCell>{formatDateBR(item.invoices?.invoice_date)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

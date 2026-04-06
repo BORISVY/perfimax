@@ -151,7 +151,7 @@ export default function Reports() {
                     {filteredInvoices.map(inv => (
                       <tr key={inv.id}>
                         <td>{inv.invoice_number}</td>
-                        <td>{new Date(inv.invoice_date).toLocaleDateString('pt-BR')}</td>
+                        <td>{formatDateBR(inv.invoice_date)}</td>
                         <td>{inv.company}</td>
                         <td>{inv.painting_company}</td>
                         <td className="text-right">{Number(inv.total_weight).toFixed(2)}</td>
