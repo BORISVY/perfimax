@@ -210,7 +210,7 @@ export default function Reports() {
                       })
                       .map(entry => (
                         <tr key={entry.id}>
-                          <td>{new Date(entry.received_at).toLocaleDateString('pt-BR')}</td>
+                          <td>{formatDateBR(entry.received_at)}</td>
                           <td>{entry.invoices?.invoice_number}</td>
                           <td>{entry.invoice_items?.item_name}</td>
                           <td>{colorLabels[entry.invoice_items?.color] || entry.invoice_items?.color}</td>
