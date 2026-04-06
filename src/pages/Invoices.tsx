@@ -505,7 +505,7 @@ export default function Invoices() {
           {selectedInvoice && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div><p className="text-xs text-muted-foreground">Data</p><p className="font-medium">{new Date(selectedInvoice.invoice_date).toLocaleDateString('pt-BR')}</p></div>
+                <div><p className="text-xs text-muted-foreground">Data</p><p className="font-medium">{formatDateBR(selectedInvoice.invoice_date)}</p></div>
                 <div><p className="text-xs text-muted-foreground">Empresa</p><p className="font-medium">{selectedInvoice.company}</p></div>
                 <div><p className="text-xs text-muted-foreground">Pintura</p><p className="font-medium">{selectedInvoice.painting_company}</p></div>
                 <div><p className="text-xs text-muted-foreground">Status</p>{getStatusBadge(selectedInvoice.status)}</div>
