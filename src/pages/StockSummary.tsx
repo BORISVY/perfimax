@@ -92,12 +92,12 @@ export default function StockSummary() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Perfil</TableHead>
-                <TableHead>Tamanho</TableHead>
+                <TableHead className="min-w-[180px]">Perfil</TableHead>
+                <TableHead className="min-w-[100px]">Tamanho</TableHead>
                 {PAINT_COLORS.map(c => (
-                  <TableHead key={c.value} className="text-center">{c.label}</TableHead>
+                  <TableHead key={c.value} className={`text-center min-w-[90px] ${c.headerBg} ${c.text} font-bold`}>{c.label}</TableHead>
                 ))}
-                <TableHead className="text-center">Total</TableHead>
+                <TableHead className="text-center min-w-[80px] bg-primary/10 font-bold">Total</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
