@@ -311,7 +311,7 @@ export default function ReceivingTracker() {
                   <TableBody>
                     {detailInvoice.entries.map((e: any) => (
                       <TableRow key={e.id}>
-                        <TableCell>{new Date(e.received_at).toLocaleDateString('pt-BR')}</TableCell>
+                        <TableCell>{formatDateBR(e.received_at)}</TableCell>
                         <TableCell>{e.return_invoice_number || '-'}</TableCell>
                         <TableCell>{e.packages}</TableCell>
                         <TableCell>{e.bars_per_package}</TableCell>
