@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { FileText, Package, CheckCircle, Clock, TrendingUp, AlertTriangle, Filter, X } from 'lucide-react';
+import { FileText, Package, CheckCircle, Clock, TrendingUp, AlertTriangle, Filter, X, Recycle, DollarSign } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
 
 const PAINT_COLORS = [
