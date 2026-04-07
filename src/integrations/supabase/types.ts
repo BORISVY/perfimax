@@ -271,6 +271,42 @@ export type Database = {
           },
         ]
       }
+      scrap_sales: {
+        Row: {
+          buyer_name: string
+          created_at: string
+          created_by: string
+          id: string
+          sale_date: string
+          total_value: number
+          unit_price: number
+          updated_at: string
+          weight_kg: number
+        }
+        Insert: {
+          buyer_name: string
+          created_at?: string
+          created_by: string
+          id?: string
+          sale_date?: string
+          total_value?: number
+          unit_price?: number
+          updated_at?: string
+          weight_kg?: number
+        }
+        Update: {
+          buyer_name?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          sale_date?: string
+          total_value?: number
+          unit_price?: number
+          updated_at?: string
+          weight_kg?: number
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string

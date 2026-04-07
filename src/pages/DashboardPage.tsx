@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { FileText, Package, CheckCircle, Clock, TrendingUp, AlertTriangle, Filter, X } from 'lucide-react';
+import { FileText, Package, CheckCircle, Clock, TrendingUp, AlertTriangle, Filter, X, Recycle, DollarSign } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
 
 const PAINT_COLORS = [
@@ -24,6 +24,7 @@ export default function DashboardPage() {
   const [invoices, setInvoices] = useState<any[]>([]);
   const [invoiceItems, setInvoiceItems] = useState<any[]>([]);
   const [receivingEntries, setReceivingEntries] = useState<any[]>([]);
+  const [scrapSales, setScrapSales] = useState<any[]>([]);
   const [showFilters, setShowFilters] = useState(false);
 
   // Filters
@@ -40,14 +41,16 @@ export default function DashboardPage() {
   }, []);
 
   const fetchData = async () => {
-    const [invRes, itemsRes, recRes] = await Promise.all([
+    const [invRes, itemsRes, recRes, scrapRes] = await Promise.all([
       supabase.from('invoices').select('*'),
       supabase.from('invoice_items').select('*'),
       supabase.from('receiving_entries').select('*, invoice_items(item_name, color), invoices(invoice_number, company, painting_company)').order('created_at', { ascending: false }),
+      supabase.from('scrap_sales').select('*').order('sale_date', { ascending: true }),
     ]);
     if (invRes.data) setInvoices(invRes.data);
     if (itemsRes.data) setInvoiceItems(itemsRes.data);
     if (recRes.data) setReceivingEntries(recRes.data);
+    if (scrapRes.data) setScrapSales(scrapRes.data);
   };
 
   const clearFilters = () => {
@@ -98,6 +101,24 @@ export default function DashboardPage() {
   // Scrap KPIs
   const scrapEntries = filteredReceiving.filter(e => e.is_scrap);
   const totalScrapBars = scrapEntries.reduce((s, e) => s + e.total_bars, 0);
+
+  // Scrap Sales KPIs
+  const totalScrapSoldKg = scrapSales.reduce((s, e) => s + Number(e.weight_kg), 0);
+  const totalScrapSoldValue = scrapSales.reduce((s, e) => s + Number(e.total_value), 0);
+
+  // Scrap Sales chart by month
+  const scrapSalesByMonth: Record<string, { kg: number; value: number }> = {};
+  scrapSales.forEach(sale => {
+    const month = sale.sale_date.substring(0, 7);
+    if (!scrapSalesByMonth[month]) scrapSalesByMonth[month] = { kg: 0, value: 0 };
+    scrapSalesByMonth[month].kg += Number(sale.weight_kg);
+    scrapSalesByMonth[month].value += Number(sale.total_value);
+  });
+  const scrapSalesChartData = Object.entries(scrapSalesByMonth).map(([month, data]) => ({
+    month: month.split('-').reverse().join('/'),
+    kg: Number(data.kg.toFixed(2)),
+    valor: Number(data.value.toFixed(2)),
+  }));
 
   // Charts
   const weightByPainting: Record<string, number> = {};
@@ -279,6 +300,28 @@ export default function DashboardPage() {
         </Card>
       </div>
 
+      {/* Scrap Sales KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Card className="border-status-recebida/30">
+          <CardContent className="p-4 flex items-center gap-3">
+            <Recycle className="h-8 w-8 text-status-recebida" />
+            <div>
+              <p className="text-2xl font-bold">{totalScrapSoldKg.toFixed(2)} kg</p>
+              <p className="text-xs text-muted-foreground">Sucata Vendida (Total)</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-status-recebida/30">
+          <CardContent className="p-4 flex items-center gap-3">
+            <DollarSign className="h-8 w-8 text-status-recebida" />
+            <div>
+              <p className="text-2xl font-bold">R$ {totalScrapSoldValue.toFixed(2)}</p>
+              <p className="text-xs text-muted-foreground">Receita com Sucata (Total)</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
@@ -360,6 +403,25 @@ export default function DashboardPage() {
                   <YAxis fontSize={12} />
                   <Tooltip />
                   <Bar dataKey="value" name="Barras Sucateadas" fill="hsl(0, 72%, 51%)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        )}
+
+        {scrapSalesChartData.length > 0 && (
+          <Card className="lg:col-span-2">
+            <CardHeader><CardTitle className="text-base">Venda de Sucata por Mês</CardTitle></CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={250}>
+                <BarChart data={scrapSalesChartData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" fontSize={12} />
+                  <YAxis yAxisId="kg" fontSize={12} orientation="left" />
+                  <YAxis yAxisId="valor" fontSize={12} orientation="right" />
+                  <Tooltip formatter={(value: number, name: string) => [name === 'valor' ? `R$ ${value.toFixed(2)}` : `${value} kg`, name === 'valor' ? 'Valor (R$)' : 'Peso (kg)']} />
+                  <Bar yAxisId="kg" dataKey="kg" name="Peso (kg)" fill="hsl(38, 92%, 50%)" radius={[4, 4, 0, 0]} />
+                  <Bar yAxisId="valor" dataKey="valor" name="Valor (R$)" fill="hsl(142, 71%, 45%)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
