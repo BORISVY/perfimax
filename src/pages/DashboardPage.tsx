@@ -408,6 +408,25 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
         )}
+
+        {scrapSalesChartData.length > 0 && (
+          <Card className="lg:col-span-2">
+            <CardHeader><CardTitle className="text-base">Venda de Sucata por Mês</CardTitle></CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={250}>
+                <BarChart data={scrapSalesChartData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" fontSize={12} />
+                  <YAxis yAxisId="kg" fontSize={12} orientation="left" />
+                  <YAxis yAxisId="valor" fontSize={12} orientation="right" />
+                  <Tooltip formatter={(value: number, name: string) => [name === 'valor' ? `R$ ${value.toFixed(2)}` : `${value} kg`, name === 'valor' ? 'Valor (R$)' : 'Peso (kg)']} />
+                  <Bar yAxisId="kg" dataKey="kg" name="Peso (kg)" fill="hsl(38, 92%, 50%)" radius={[4, 4, 0, 0]} />
+                  <Bar yAxisId="valor" dataKey="valor" name="Valor (R$)" fill="hsl(142, 71%, 45%)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );
