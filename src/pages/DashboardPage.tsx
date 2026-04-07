@@ -24,6 +24,7 @@ export default function DashboardPage() {
   const [invoices, setInvoices] = useState<any[]>([]);
   const [invoiceItems, setInvoiceItems] = useState<any[]>([]);
   const [receivingEntries, setReceivingEntries] = useState<any[]>([]);
+  const [scrapSales, setScrapSales] = useState<any[]>([]);
   const [showFilters, setShowFilters] = useState(false);
 
   // Filters
