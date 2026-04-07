@@ -14,6 +14,7 @@ import Reports from "./pages/Reports";
 import ItemsCatalog from "./pages/ItemsCatalog";
 import UsersManagement from "./pages/UsersManagement";
 import ReceivingTracker from "./pages/ReceivingTracker";
+import ScrapSales from "./pages/ScrapSales";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
