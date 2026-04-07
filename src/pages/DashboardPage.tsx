@@ -41,14 +41,16 @@ export default function DashboardPage() {
   }, []);
 
   const fetchData = async () => {
-    const [invRes, itemsRes, recRes] = await Promise.all([
+    const [invRes, itemsRes, recRes, scrapRes] = await Promise.all([
       supabase.from('invoices').select('*'),
       supabase.from('invoice_items').select('*'),
       supabase.from('receiving_entries').select('*, invoice_items(item_name, color), invoices(invoice_number, company, painting_company)').order('created_at', { ascending: false }),
+      supabase.from('scrap_sales').select('*').order('sale_date', { ascending: true }),
     ]);
     if (invRes.data) setInvoices(invRes.data);
     if (itemsRes.data) setInvoiceItems(itemsRes.data);
     if (recRes.data) setReceivingEntries(recRes.data);
+    if (scrapRes.data) setScrapSales(scrapRes.data);
   };
 
   const clearFilters = () => {
