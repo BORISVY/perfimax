@@ -300,6 +300,28 @@ export default function DashboardPage() {
         </Card>
       </div>
 
+      {/* Scrap Sales KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Card className="border-status-recebida/30">
+          <CardContent className="p-4 flex items-center gap-3">
+            <Recycle className="h-8 w-8 text-status-recebida" />
+            <div>
+              <p className="text-2xl font-bold">{totalScrapSoldKg.toFixed(2)} kg</p>
+              <p className="text-xs text-muted-foreground">Sucata Vendida (Total)</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-status-recebida/30">
+          <CardContent className="p-4 flex items-center gap-3">
+            <DollarSign className="h-8 w-8 text-status-recebida" />
+            <div>
+              <p className="text-2xl font-bold">R$ {totalScrapSoldValue.toFixed(2)}</p>
+              <p className="text-xs text-muted-foreground">Receita com Sucata (Total)</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
