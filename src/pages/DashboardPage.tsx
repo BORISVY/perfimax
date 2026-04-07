@@ -102,6 +102,24 @@ export default function DashboardPage() {
   const scrapEntries = filteredReceiving.filter(e => e.is_scrap);
   const totalScrapBars = scrapEntries.reduce((s, e) => s + e.total_bars, 0);
 
+  // Scrap Sales KPIs
+  const totalScrapSoldKg = scrapSales.reduce((s, e) => s + Number(e.weight_kg), 0);
+  const totalScrapSoldValue = scrapSales.reduce((s, e) => s + Number(e.total_value), 0);
+
+  // Scrap Sales chart by month
+  const scrapSalesByMonth: Record<string, { kg: number; value: number }> = {};
+  scrapSales.forEach(sale => {
+    const month = sale.sale_date.substring(0, 7);
+    if (!scrapSalesByMonth[month]) scrapSalesByMonth[month] = { kg: 0, value: 0 };
+    scrapSalesByMonth[month].kg += Number(sale.weight_kg);
+    scrapSalesByMonth[month].value += Number(sale.total_value);
+  });
+  const scrapSalesChartData = Object.entries(scrapSalesByMonth).map(([month, data]) => ({
+    month: month.split('-').reverse().join('/'),
+    kg: Number(data.kg.toFixed(2)),
+    valor: Number(data.value.toFixed(2)),
+  }));
+
   // Charts
   const weightByPainting: Record<string, number> = {};
   filteredInvoices.forEach(inv => {
