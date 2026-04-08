@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { Download, Upload, FileSpreadsheet, CheckCircle, X, AlertTriangle } from 'lucide-react';
+import { Download, Upload, FileSpreadsheet, CheckCircle, X, AlertTriangle, Package } from 'lucide-react';
 import { logActivity } from '@/lib/activityLogger';
 
 const PAINT_COLORS: Record<string, string> = { branca: 'Branca', preta: 'Preta', amadeirado: 'Amadeirado', natural: 'Natural', preto_microtexturizado: 'Preto Microtexturizado' };

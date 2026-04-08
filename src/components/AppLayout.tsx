@@ -17,6 +17,7 @@ const navItems = [
   { path: '/relatorios', label: 'Relatórios', icon: Download },
   { path: '/cadastro', label: 'Cadastro de Itens', icon: Settings },
   { path: '/sucata', label: 'Venda de Sucata', icon: Recycle },
+  { path: '/importacao', label: 'Importar / Exportar', icon: FileSpreadsheet },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
