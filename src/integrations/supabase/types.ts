@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_logs: {
+        Row: {
+          action: string
+          created_at: string
+          details: string
+          id: string
+          reference_id: string | null
+          screen: string
+          user_email: string
+          user_id: string
+          user_name: string
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          details?: string
+          id?: string
+          reference_id?: string | null
+          screen: string
+          user_email?: string
+          user_id: string
+          user_name?: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          details?: string
+          id?: string
+          reference_id?: string | null
+          screen?: string
+          user_email?: string
+          user_id?: string
+          user_name?: string
+        }
+        Relationships: []
+      }
       invoice_items: {
         Row: {
           bar_quantity: number
@@ -92,6 +128,7 @@ export type Database = {
           invoice_date: string
           invoice_number: string
           painting_company: string
+          shipment_date: string
           status: Database["public"]["Enums"]["invoice_status"]
           total_divergence_index: number
           total_weight: number
@@ -105,6 +142,7 @@ export type Database = {
           invoice_date?: string
           invoice_number: string
           painting_company: string
+          shipment_date?: string
           status?: Database["public"]["Enums"]["invoice_status"]
           total_divergence_index?: number
           total_weight?: number
@@ -118,6 +156,7 @@ export type Database = {
           invoice_date?: string
           invoice_number?: string
           painting_company?: string
+          shipment_date?: string
           status?: Database["public"]["Enums"]["invoice_status"]
           total_divergence_index?: number
           total_weight?: number
