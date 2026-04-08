@@ -15,51 +15,22 @@ import ItemsCatalog from "./pages/ItemsCatalog";
 import UsersManagement from "./pages/UsersManagement";
 import ReceivingTracker from "./pages/ReceivingTracker";
 import ScrapSales from "./pages/ScrapSales";
+import ImportExport from "./pages/ImportExport";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading, isApproved, isAdmin } = useAuth();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center space-y-3">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
-          <p className="text-muted-foreground">Carregando...</p>
-        </div>
-      </div>
-    );
-  }
-
+  if (loading) return <div className="min-h-screen flex items-center justify-center bg-background"><div className="text-center space-y-3"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" /><p className="text-muted-foreground">Carregando...</p></div></div>;
   if (!user) return <Navigate to="/login" replace />;
-
-  if (!isApproved && !isAdmin) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4">
-        <div className="text-center space-y-4 max-w-md">
-          <div className="h-16 w-16 rounded-full bg-status-andamento/20 flex items-center justify-center mx-auto">
-            <span className="text-2xl">⏳</span>
-          </div>
-          <h2 className="text-xl font-bold text-foreground">Aguardando Aprovação</h2>
-          <p className="text-muted-foreground">
-            Sua conta foi criada, mas ainda precisa ser aprovada por um administrador.
-            Você será notificado quando o acesso for liberado.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
+  if (!isApproved && !isAdmin) return <div className="min-h-screen flex items-center justify-center bg-background p-4"><div className="text-center space-y-4 max-w-md"><div className="h-16 w-16 rounded-full bg-status-andamento/20 flex items-center justify-center mx-auto"><span className="text-2xl">⏳</span></div><h2 className="text-xl font-bold text-foreground">Aguardando Aprovação</h2><p className="text-muted-foreground">Sua conta foi criada, mas ainda precisa ser aprovada por um administrador.</p></div></div>;
   return <AppLayout>{children}</AppLayout>;
 }
 
 function AppRoutes() {
   const { user, loading } = useAuth();
-
   if (loading) return null;
-
   return (
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/notas" replace /> : <Login />} />
@@ -72,6 +43,7 @@ function AppRoutes() {
       <Route path="/relatorios" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
       <Route path="/cadastro" element={<ProtectedRoute><ItemsCatalog /></ProtectedRoute>} />
       <Route path="/sucata" element={<ProtectedRoute><ScrapSales /></ProtectedRoute>} />
+      <Route path="/importacao" element={<ProtectedRoute><ImportExport /></ProtectedRoute>} />
       <Route path="/usuarios" element={<ProtectedRoute><UsersManagement /></ProtectedRoute>} />
       <Route path="*" element={<NotFound />} />
     </Routes>

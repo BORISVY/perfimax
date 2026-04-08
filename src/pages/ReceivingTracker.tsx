@@ -19,17 +19,8 @@ const PAINT_COLORS = [
   { value: 'preto_microtexturizado', label: 'Preto Microtexturizado' },
 ];
 
-const statusLabels: Record<string, string> = {
-  enviada: 'Enviada',
-  em_andamento: 'Em Andamento',
-  recebida: 'Recebida',
-};
-
-const statusColors: Record<string, string> = {
-  enviada: 'bg-blue-500/10 text-blue-700 border-blue-300',
-  em_andamento: 'bg-yellow-500/10 text-yellow-700 border-yellow-300',
-  recebida: 'bg-green-500/10 text-green-700 border-green-300',
-};
+const statusLabels: Record<string, string> = { enviada: 'Enviada', em_andamento: 'Em Andamento', recebida: 'Recebida' };
+const statusColors: Record<string, string> = { enviada: 'bg-blue-500/10 text-blue-700 border-blue-300', em_andamento: 'bg-yellow-500/10 text-yellow-700 border-yellow-300', recebida: 'bg-green-500/10 text-green-700 border-green-300' };
 
 export default function ReceivingTracker() {
   const [invoices, setInvoices] = useState<any[]>([]);
@@ -38,14 +29,11 @@ export default function ReceivingTracker() {
   const [expandedInvoice, setExpandedInvoice] = useState<string | null>(null);
   const [detailInvoice, setDetailInvoice] = useState<any>(null);
 
-  // Filters
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [showFilters, setShowFilters] = useState(false);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  useEffect(() => { fetchData(); }, []);
 
   const fetchData = async () => {
     const [invRes, itemsRes, recRes] = await Promise.all([
@@ -69,7 +57,6 @@ export default function ReceivingTracker() {
   const getItemsForInvoice = (invoiceId: string) => invoiceItems.filter(i => i.invoice_id === invoiceId);
   const getEntriesForInvoice = (invoiceId: string) => receivingEntries.filter(e => e.invoice_id === invoiceId);
   const getEntriesForItem = (itemId: string) => receivingEntries.filter(e => e.invoice_item_id === itemId);
-
   const hasActiveFilters = searchTerm || filterStatus;
 
   return (
@@ -115,37 +102,13 @@ export default function ReceivingTracker() {
         </Card>
       )}
 
-      {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold">{filteredInvoices.length}</p>
-            <p className="text-xs text-muted-foreground">Total Notas</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold text-yellow-600">{filteredInvoices.filter(i => i.status === 'em_andamento').length}</p>
-            <p className="text-xs text-muted-foreground">Em Andamento</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold text-green-600">{filteredInvoices.filter(i => i.status === 'recebida').length}</p>
-            <p className="text-xs text-muted-foreground">Concluídas</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold text-destructive">
-              {receivingEntries.filter(e => e.is_scrap && filteredInvoices.some(i => i.id === e.invoice_id)).reduce((s, e) => s + e.total_bars, 0)}
-            </p>
-            <p className="text-xs text-muted-foreground">Barras Sucateadas</p>
-          </CardContent>
-        </Card>
+        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold">{filteredInvoices.length}</p><p className="text-xs text-muted-foreground">Total Notas</p></CardContent></Card>
+        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-yellow-600">{filteredInvoices.filter(i => i.status === 'em_andamento').length}</p><p className="text-xs text-muted-foreground">Em Andamento</p></CardContent></Card>
+        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-green-600">{filteredInvoices.filter(i => i.status === 'recebida').length}</p><p className="text-xs text-muted-foreground">Concluídas</p></CardContent></Card>
+        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-destructive">{receivingEntries.filter(e => e.is_scrap && filteredInvoices.some(i => i.id === e.invoice_id)).reduce((s: number, e: any) => s + e.total_bars, 0)}</p><p className="text-xs text-muted-foreground">Barras Sucateadas</p></CardContent></Card>
       </div>
 
-      {/* Invoice List */}
       <div className="space-y-3">
         {filteredInvoices.length === 0 ? (
           <Card><CardContent className="p-8 text-center text-muted-foreground">Nenhuma nota encontrada</CardContent></Card>
@@ -153,25 +116,23 @@ export default function ReceivingTracker() {
           const items = getItemsForInvoice(inv.id);
           const entries = getEntriesForInvoice(inv.id);
           const isExpanded = expandedInvoice === inv.id;
-          const totalReceivedBars = entries.filter(e => !e.is_scrap).reduce((s, e) => s + e.total_bars, 0);
-          const totalScrapBars = entries.filter(e => e.is_scrap).reduce((s, e) => s + e.total_bars, 0);
-          const totalBars = items.reduce((s, i) => s + i.bar_quantity, 0);
-          const returnInvoices = [...new Set(entries.map(e => e.return_invoice_number).filter(Boolean))];
+          const totalReceivedBars = entries.filter((e: any) => !e.is_scrap).reduce((s: number, e: any) => s + e.total_bars, 0);
+          const totalScrapBars = entries.filter((e: any) => e.is_scrap).reduce((s: number, e: any) => s + e.total_bars, 0);
+          const totalBars = items.reduce((s: number, i: any) => s + i.bar_quantity, 0);
+          const returnInvoices = [...new Set(entries.map((e: any) => e.return_invoice_number).filter(Boolean))];
 
           return (
             <Card key={inv.id} className="overflow-hidden">
-              <div
-                className="p-4 cursor-pointer hover:bg-muted/50 transition-colors flex items-center justify-between"
-                onClick={() => setExpandedInvoice(isExpanded ? null : inv.id)}
-              >
+              <div className="p-4 cursor-pointer hover:bg-muted/50 transition-colors flex items-center justify-between" onClick={() => setExpandedInvoice(isExpanded ? null : inv.id)}>
                 <div className="flex items-center gap-4 flex-wrap">
                   <div>
                     <p className="font-bold">NF {inv.invoice_number}</p>
                     <p className="text-sm text-muted-foreground">{inv.company} → {inv.painting_company}</p>
                   </div>
                   <Badge className={statusColors[inv.status]}>{statusLabels[inv.status]}</Badge>
-                  <div className="text-sm text-muted-foreground">
-                    {formatDateBR(inv.invoice_date)}
+                  <div className="text-sm text-muted-foreground space-x-3">
+                    <span>Nota: {formatDateBR(inv.invoice_date)}</span>
+                    <span>Remessa: {new Date(inv.shipment_date).toLocaleDateString('pt-BR')}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
@@ -186,25 +147,17 @@ export default function ReceivingTracker() {
 
               {isExpanded && (
                 <div className="border-t">
-                  {/* Items table */}
                   <div className="p-4">
                     <h4 className="font-semibold mb-2 text-sm">Itens da Nota</h4>
                     <div className="overflow-x-auto">
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead>Perfil</TableHead>
-                            <TableHead>Cor</TableHead>
-                            <TableHead>Tamanho (m)</TableHead>
-                            <TableHead>Peso (kg)</TableHead>
-                            <TableHead>Total Barras</TableHead>
-                            <TableHead>Recebidas</TableHead>
-                            <TableHead>Pendentes</TableHead>
-                            <TableHead>Detalhes</TableHead>
+                            <TableHead>Perfil</TableHead><TableHead>Cor</TableHead><TableHead>Tamanho (m)</TableHead><TableHead>Peso (kg)</TableHead><TableHead>Total Barras</TableHead><TableHead>Recebidas</TableHead><TableHead>Pendentes</TableHead><TableHead>Detalhes</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {items.map(item => {
+                          {items.map((item: any) => {
                             const itemEntries = getEntriesForItem(item.id);
                             return (
                               <TableRow key={item.id}>
@@ -214,14 +167,8 @@ export default function ReceivingTracker() {
                                 <TableCell>{Number(item.weight).toFixed(2)}</TableCell>
                                 <TableCell>{item.bar_quantity}</TableCell>
                                 <TableCell className="text-green-600 font-medium">{item.received_quantity}</TableCell>
-                                <TableCell className={item.pending_quantity > 0 ? 'text-yellow-600 font-medium' : 'text-green-600'}>
-                                  {item.pending_quantity}
-                                </TableCell>
-                                <TableCell>
-                                  <Button variant="ghost" size="sm" onClick={() => setDetailInvoice({ item, entries: itemEntries })}>
-                                    Ver
-                                  </Button>
-                                </TableCell>
+                                <TableCell className={item.pending_quantity > 0 ? 'text-yellow-600 font-medium' : 'text-green-600'}>{item.pending_quantity}</TableCell>
+                                <TableCell><Button variant="ghost" size="sm" onClick={() => setDetailInvoice({ item, entries: itemEntries })}>Ver</Button></TableCell>
                               </TableRow>
                             );
                           })}
@@ -230,28 +177,18 @@ export default function ReceivingTracker() {
                     </div>
                   </div>
 
-                  {/* Receiving entries */}
                   <div className="p-4 border-t bg-muted/30">
                     <h4 className="font-semibold mb-2 text-sm">Lançamentos de Recebimento</h4>
-                    {entries.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">Nenhum lançamento registrado</p>
-                    ) : (
+                    {entries.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum lançamento registrado</p> : (
                       <div className="overflow-x-auto">
                         <Table>
                           <TableHeader>
                             <TableRow>
-                              <TableHead>Data</TableHead>
-                              <TableHead>NF Retorno</TableHead>
-                              <TableHead>Item</TableHead>
-                              <TableHead>Cor</TableHead>
-                              <TableHead>Pacotes</TableHead>
-                              <TableHead>Barras/Pct</TableHead>
-                              <TableHead>Total</TableHead>
-                              <TableHead>Tipo</TableHead>
+                              <TableHead>Data</TableHead><TableHead>NF Retorno</TableHead><TableHead>Item</TableHead><TableHead>Cor</TableHead><TableHead>Pacotes</TableHead><TableHead>Barras/Pct</TableHead><TableHead>Total</TableHead><TableHead>Tipo</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
-                            {entries.map(entry => (
+                            {entries.map((entry: any) => (
                               <TableRow key={entry.id}>
                                 <TableCell>{formatDateBR(entry.received_at)}</TableCell>
                                 <TableCell>{entry.return_invoice_number || '-'}</TableCell>
@@ -260,13 +197,7 @@ export default function ReceivingTracker() {
                                 <TableCell>{entry.packages}</TableCell>
                                 <TableCell>{entry.bars_per_package}</TableCell>
                                 <TableCell className="font-bold">{entry.total_bars}</TableCell>
-                                <TableCell>
-                                  {entry.is_scrap ? (
-                                    <Badge variant="destructive" className="text-xs">Sucata</Badge>
-                                  ) : (
-                                    <Badge variant="secondary" className="text-xs">Normal</Badge>
-                                  )}
-                                </TableCell>
+                                <TableCell>{entry.is_scrap ? <Badge variant="destructive" className="text-xs">Sucata</Badge> : <Badge variant="secondary" className="text-xs">Normal</Badge>}</TableCell>
                               </TableRow>
                             ))}
                           </TableBody>
@@ -281,7 +212,6 @@ export default function ReceivingTracker() {
         })}
       </div>
 
-      {/* Detail dialog */}
       <Dialog open={!!detailInvoice} onOpenChange={(open) => !open && setDetailInvoice(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Detalhes de Recebimento</DialogTitle></DialogHeader>
@@ -294,18 +224,11 @@ export default function ReceivingTracker() {
                 <p><strong>Recebidas:</strong> {detailInvoice.item.received_quantity}</p>
                 <p><strong>Pendentes:</strong> {detailInvoice.item.pending_quantity}</p>
               </div>
-              {detailInvoice.entries.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">Sem lançamentos</p>
-              ) : (
+              {detailInvoice.entries.length === 0 ? <p className="text-sm text-muted-foreground text-center py-4">Sem lançamentos</p> : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Data</TableHead>
-                      <TableHead>NF Retorno</TableHead>
-                      <TableHead>Pcts</TableHead>
-                      <TableHead>B/P</TableHead>
-                      <TableHead>Total</TableHead>
-                      <TableHead>Tipo</TableHead>
+                      <TableHead>Data</TableHead><TableHead>NF Retorno</TableHead><TableHead>Pcts</TableHead><TableHead>B/P</TableHead><TableHead>Total</TableHead><TableHead>Tipo</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -316,9 +239,7 @@ export default function ReceivingTracker() {
                         <TableCell>{e.packages}</TableCell>
                         <TableCell>{e.bars_per_package}</TableCell>
                         <TableCell className="font-bold">{e.total_bars}</TableCell>
-                        <TableCell>
-                          {e.is_scrap ? <Badge variant="destructive" className="text-xs">Sucata</Badge> : <Badge variant="secondary" className="text-xs">Normal</Badge>}
-                        </TableCell>
+                        <TableCell>{e.is_scrap ? <Badge variant="destructive" className="text-xs">Sucata</Badge> : <Badge variant="secondary" className="text-xs">Normal</Badge>}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

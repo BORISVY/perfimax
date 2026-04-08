@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Plus, Edit, Trash2, Eye, Search } from 'lucide-react';
 import { formatDateBR } from '@/lib/dateUtils';
+import { logActivity } from '@/lib/activityLogger';
 import type { Database } from '@/integrations/supabase/types';
 
 type Invoice = Database['public']['Tables']['invoices']['Row'];
@@ -44,7 +45,12 @@ export default function Invoices() {
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
 
-  // Form state
+  // Company suggestions
+  const [companySuggestions, setCompanySuggestions] = useState<string[]>([]);
+  const [paintingSuggestions, setPaintingSuggestions] = useState<string[]>([]);
+  const [showCompanySuggestions, setShowCompanySuggestions] = useState(false);
+  const [showPaintingSuggestions, setShowPaintingSuggestions] = useState(false);
+
   const [form, setForm] = useState({
     invoice_number: '',
     invoice_date: new Date().toISOString().split('T')[0],
@@ -52,7 +58,6 @@ export default function Invoices() {
     painting_company: '',
   });
 
-  // Items being added to the invoice
   const [newItems, setNewItems] = useState<{
     catalog_item_id: string;
     item_name: string;
@@ -71,6 +76,10 @@ export default function Invoices() {
     fetchInvoices();
     fetchCatalogItems();
   }, []);
+
+  // Compute unique company names for suggestions
+  const uniqueCompanies = useMemo(() => [...new Set(invoices.map(i => i.company))].filter(Boolean), [invoices]);
+  const uniquePaintingCompanies = useMemo(() => [...new Set(invoices.map(i => i.painting_company))].filter(Boolean), [invoices]);
 
   const fetchInvoices = async () => {
     const { data, error } = await supabase.from('invoices').select('*').order('created_at', { ascending: false });
@@ -98,21 +107,13 @@ export default function Invoices() {
 
   const addItemToList = () => {
     setNewItems([...newItems, {
-      catalog_item_id: '',
-      item_name: '',
-      color: 'branca',
-      size_meters: 0,
-      weight: 0,
-      bar_quantity: 0,
-      theoretical_weight: 0,
+      catalog_item_id: '', item_name: '', color: 'branca', size_meters: 0, weight: 0, bar_quantity: 0, theoretical_weight: 0,
     }]);
   };
 
   const updateItem = (index: number, field: string, value: any) => {
     const updated = [...newItems];
     (updated[index] as any)[field] = value;
-
-    // If selecting a catalog item, fill name and theoretical weight
     if (field === 'catalog_item_id') {
       const cat = catalogItems.find(c => c.id === value);
       if (cat) {
@@ -120,14 +121,10 @@ export default function Invoices() {
         updated[index].theoretical_weight = Number(cat.theoretical_weight);
       }
     }
-
     setNewItems(updated);
   };
 
-  const removeItem = (index: number) => {
-    setNewItems(newItems.filter((_, i) => i !== index));
-  };
-
+  const removeItem = (index: number) => setNewItems(newItems.filter((_, i) => i !== index));
   const getTotalWeight = () => newItems.reduce((sum, item) => sum + Number(item.weight), 0);
 
   const getTotalDivergence = () => {
@@ -142,83 +139,37 @@ export default function Invoices() {
 
   const handleSaveInvoice = async () => {
     if (!user) return;
-    if (newItems.length === 0) {
-      toast.error('Adicione pelo menos um item à nota.');
-      return;
-    }
+    if (newItems.length === 0) { toast.error('Adicione pelo menos um item à nota.'); return; }
 
     const totalWeight = getTotalWeight();
     const totalDivergence = getTotalDivergence();
 
     try {
       if (editingInvoice) {
-        // Update invoice
         await supabase.from('invoices').update({
-          ...form,
-          total_weight: totalWeight,
-          total_divergence_index: totalDivergence,
+          ...form, total_weight: totalWeight, total_divergence_index: totalDivergence,
         }).eq('id', editingInvoice.id);
-
-        // Delete old items and re-insert
         await supabase.from('invoice_items').delete().eq('invoice_id', editingInvoice.id);
-
         const items = newItems.map(item => {
-          const { theoreticalTotalWeight, divergenceIndex } = calcDivergenceIndex(
-            item.weight, item.size_meters, item.bar_quantity, item.theoretical_weight
-          );
-          return {
-            invoice_id: editingInvoice.id,
-            catalog_item_id: item.catalog_item_id,
-            item_name: item.item_name,
-            color: item.color,
-            size_meters: item.size_meters,
-            weight: item.weight,
-            bar_quantity: item.bar_quantity,
-            theoretical_weight: item.theoretical_weight,
-            theoretical_total_weight: theoreticalTotalWeight,
-            divergence_index: divergenceIndex,
-            pending_quantity: item.bar_quantity,
-            received_quantity: 0,
-          };
+          const { theoreticalTotalWeight, divergenceIndex } = calcDivergenceIndex(item.weight, item.size_meters, item.bar_quantity, item.theoretical_weight);
+          return { invoice_id: editingInvoice.id, catalog_item_id: item.catalog_item_id, item_name: item.item_name, color: item.color, size_meters: item.size_meters, weight: item.weight, bar_quantity: item.bar_quantity, theoretical_weight: item.theoretical_weight, theoretical_total_weight: theoreticalTotalWeight, divergence_index: divergenceIndex, pending_quantity: item.bar_quantity, received_quantity: 0 };
         });
-
         await supabase.from('invoice_items').insert(items);
         toast.success('Nota atualizada com sucesso!');
+        logActivity({ action: 'Editou', screen: 'Notas Fiscais', details: `Nota ${form.invoice_number} editada - Empresa: ${form.company}, Pintura: ${form.painting_company}`, referenceId: editingInvoice.id });
       } else {
-        // Create invoice
         const { data: invoiceData, error } = await supabase.from('invoices').insert({
-          ...form,
-          total_weight: totalWeight,
-          total_divergence_index: totalDivergence,
-          created_by: user.id,
+          ...form, total_weight: totalWeight, total_divergence_index: totalDivergence, created_by: user.id,
         }).select().single();
-
         if (error) throw error;
-
         const items = newItems.map(item => {
-          const { theoreticalTotalWeight, divergenceIndex } = calcDivergenceIndex(
-            item.weight, item.size_meters, item.bar_quantity, item.theoretical_weight
-          );
-          return {
-            invoice_id: invoiceData.id,
-            catalog_item_id: item.catalog_item_id,
-            item_name: item.item_name,
-            color: item.color,
-            size_meters: item.size_meters,
-            weight: item.weight,
-            bar_quantity: item.bar_quantity,
-            theoretical_weight: item.theoretical_weight,
-            theoretical_total_weight: theoreticalTotalWeight,
-            divergence_index: divergenceIndex,
-            pending_quantity: item.bar_quantity,
-            received_quantity: 0,
-          };
+          const { theoreticalTotalWeight, divergenceIndex } = calcDivergenceIndex(item.weight, item.size_meters, item.bar_quantity, item.theoretical_weight);
+          return { invoice_id: invoiceData.id, catalog_item_id: item.catalog_item_id, item_name: item.item_name, color: item.color, size_meters: item.size_meters, weight: item.weight, bar_quantity: item.bar_quantity, theoretical_weight: item.theoretical_weight, theoretical_total_weight: theoreticalTotalWeight, divergence_index: divergenceIndex, pending_quantity: item.bar_quantity, received_quantity: 0 };
         });
-
         await supabase.from('invoice_items').insert(items);
         toast.success('Nota criada com sucesso!');
+        logActivity({ action: 'Criou', screen: 'Notas Fiscais', details: `Nota ${form.invoice_number} criada - Empresa: ${form.company}, Pintura: ${form.painting_company}, Peso: ${totalWeight.toFixed(3)}kg`, referenceId: invoiceData.id });
       }
-
       resetForm();
       fetchInvoices();
     } catch (err: any) {
@@ -237,22 +188,12 @@ export default function Invoices() {
 
   const handleEdit = async (invoice: Invoice) => {
     setEditingInvoice(invoice);
-    setForm({
-      invoice_number: invoice.invoice_number,
-      invoice_date: invoice.invoice_date,
-      company: invoice.company,
-      painting_company: invoice.painting_company,
-    });
+    setForm({ invoice_number: invoice.invoice_number, invoice_date: invoice.invoice_date, company: invoice.company, painting_company: invoice.painting_company });
     const { data } = await supabase.from('invoice_items').select('*').eq('invoice_id', invoice.id);
     if (data) {
       setNewItems(data.map(d => ({
-        catalog_item_id: d.catalog_item_id,
-        item_name: d.item_name,
-        color: d.color,
-        size_meters: Number(d.size_meters),
-        weight: Number(d.weight),
-        bar_quantity: d.bar_quantity,
-        theoretical_weight: Number(d.theoretical_weight),
+        catalog_item_id: d.catalog_item_id, item_name: d.item_name, color: d.color,
+        size_meters: Number(d.size_meters), weight: Number(d.weight), bar_quantity: d.bar_quantity, theoretical_weight: Number(d.theoretical_weight),
       })));
     }
     setIsCreateOpen(true);
@@ -260,8 +201,10 @@ export default function Invoices() {
 
   const handleDelete = async (id: string) => {
     if (!confirm('Tem certeza que deseja excluir esta nota?')) return;
+    const inv = invoices.find(i => i.id === id);
     await supabase.from('invoices').delete().eq('id', id);
     toast.success('Nota excluída!');
+    if (inv) logActivity({ action: 'Excluiu', screen: 'Notas Fiscais', details: `Nota ${inv.invoice_number} excluída - Empresa: ${inv.company}`, referenceId: id });
     fetchInvoices();
   };
 
@@ -277,21 +220,15 @@ export default function Invoices() {
     inv.painting_company.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const getFilteredCatalogItems = (search: string) => {
-    return catalogItems.filter(c =>
-      c.name.toLowerCase().includes(search.toLowerCase())
-    );
-  };
-
+  const getFilteredCatalogItems = (search: string) => catalogItems.filter(c => c.name.toLowerCase().includes(search.toLowerCase()));
   const getStatusBadge = (status: string) => {
     const cls = status === 'enviada' ? 'status-enviada' : status === 'em_andamento' ? 'status-andamento' : 'status-recebida';
     return <Badge className={cls}>{statusLabels[status]}</Badge>;
   };
+  const getSizesForItem = (catalogItemId: string) => catalogItems.find(c => c.id === catalogItemId)?.item_sizes || [];
 
-  const getSizesForItem = (catalogItemId: string) => {
-    const cat = catalogItems.find(c => c.id === catalogItemId);
-    return cat?.item_sizes || [];
-  };
+  const filteredCompanySuggestions = uniqueCompanies.filter(c => c.toLowerCase().includes(form.company.toLowerCase()) && c.toLowerCase() !== form.company.toLowerCase());
+  const filteredPaintingSuggestions = uniquePaintingCompanies.filter(c => c.toLowerCase().includes(form.painting_company.toLowerCase()) && c.toLowerCase() !== form.painting_company.toLowerCase());
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -324,13 +261,35 @@ export default function Invoices() {
                       <Label>Data da Nota</Label>
                       <Input type="date" value={form.invoice_date} onChange={(e) => setForm({ ...form, invoice_date: e.target.value })} />
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-2 relative">
                       <Label>Empresa</Label>
-                      <Input value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} placeholder="Nome da empresa" />
+                      <Input value={form.company}
+                        onChange={(e) => { setForm({ ...form, company: e.target.value }); setShowCompanySuggestions(true); }}
+                        onFocus={() => setShowCompanySuggestions(true)}
+                        onBlur={() => setTimeout(() => setShowCompanySuggestions(false), 200)}
+                        placeholder="Nome da empresa" />
+                      {showCompanySuggestions && form.company && filteredCompanySuggestions.length > 0 && (
+                        <div className="absolute z-10 w-full mt-1 bg-card border rounded-md shadow-lg max-h-32 overflow-y-auto top-full">
+                          {filteredCompanySuggestions.map(c => (
+                            <button key={c} className="w-full text-left px-3 py-2 text-sm hover:bg-accent" onClick={() => { setForm({ ...form, company: c }); setShowCompanySuggestions(false); }}>{c}</button>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-2 relative">
                       <Label>Empresa de Pintura</Label>
-                      <Input value={form.painting_company} onChange={(e) => setForm({ ...form, painting_company: e.target.value })} placeholder="Empresa de pintura" />
+                      <Input value={form.painting_company}
+                        onChange={(e) => { setForm({ ...form, painting_company: e.target.value }); setShowPaintingSuggestions(true); }}
+                        onFocus={() => setShowPaintingSuggestions(true)}
+                        onBlur={() => setTimeout(() => setShowPaintingSuggestions(false), 200)}
+                        placeholder="Empresa de pintura" />
+                      {showPaintingSuggestions && form.painting_company && filteredPaintingSuggestions.length > 0 && (
+                        <div className="absolute z-10 w-full mt-1 bg-card border rounded-md shadow-lg max-h-32 overflow-y-auto top-full">
+                          {filteredPaintingSuggestions.map(c => (
+                            <button key={c} className="w-full text-left px-3 py-2 text-sm hover:bg-accent" onClick={() => { setForm({ ...form, painting_company: c }); setShowPaintingSuggestions(false); }}>{c}</button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -344,9 +303,7 @@ export default function Invoices() {
                         <CardContent className="p-4 space-y-3">
                           <div className="flex justify-between items-center">
                             <span className="font-medium text-sm">Item {index + 1}</span>
-                            <Button variant="ghost" size="icon" onClick={() => removeItem(index)} className="text-destructive">
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => removeItem(index)} className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                             <div className="space-y-1">
@@ -354,11 +311,7 @@ export default function Invoices() {
                               <div className="relative">
                                 <Input placeholder="Buscar perfil..."
                                   value={item.catalog_item_id ? catalogItems.find(c => c.id === item.catalog_item_id)?.name || '' : (itemSearches[index] || '')}
-                                  onChange={(e) => {
-                                    setItemSearches(prev => ({ ...prev, [index]: e.target.value }));
-                                    setActiveSearchIndex(index);
-                                    if (item.catalog_item_id) updateItem(index, 'catalog_item_id', '');
-                                  }}
+                                  onChange={(e) => { setItemSearches(prev => ({ ...prev, [index]: e.target.value })); setActiveSearchIndex(index); if (item.catalog_item_id) updateItem(index, 'catalog_item_id', ''); }}
                                   onFocus={() => { setActiveSearchIndex(index); if (!item.catalog_item_id) setItemSearches(prev => ({ ...prev, [index]: prev[index] || '' })); }}
                                   onBlur={() => setTimeout(() => setActiveSearchIndex(null), 200)}
                                 />
@@ -379,9 +332,7 @@ export default function Invoices() {
                               <Select value={item.color} onValueChange={(v) => updateItem(index, 'color', v)}>
                                 <SelectTrigger><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                  {PAINT_COLORS.map(c => (
-                                    <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
-                                  ))}
+                                  {PAINT_COLORS.map(c => (<SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>))}
                                 </SelectContent>
                               </Select>
                             </div>
@@ -436,9 +387,7 @@ export default function Invoices() {
                         <p className="text-sm font-medium">Peso Total: <strong>{getTotalWeight().toFixed(3)} kg</strong></p>
                         <p className="text-sm font-medium">Índice de Divergência Total: <strong>{getTotalDivergence().toFixed(2)}%</strong></p>
                       </div>
-                      <Button onClick={handleSaveInvoice}>
-                        {editingInvoice ? 'Atualizar Nota' : 'Salvar Nota'}
-                      </Button>
+                      <Button onClick={handleSaveInvoice}>{editingInvoice ? 'Atualizar Nota' : 'Salvar Nota'}</Button>
                     </div>
                   )}
                 </div>
@@ -455,7 +404,8 @@ export default function Invoices() {
             <TableHeader>
               <TableRow>
                 <TableHead>Nº Nota</TableHead>
-                <TableHead>Data</TableHead>
+                <TableHead>Data da Nota</TableHead>
+                <TableHead>Data da Remessa</TableHead>
                 <TableHead>Empresa</TableHead>
                 <TableHead>Pintura</TableHead>
                 <TableHead>Peso Total</TableHead>
@@ -466,13 +416,14 @@ export default function Invoices() {
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
               ) : filteredInvoices.length === 0 ? (
-                <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">Nenhuma nota encontrada</TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} className="text-center py-8 text-muted-foreground">Nenhuma nota encontrada</TableCell></TableRow>
               ) : filteredInvoices.map(inv => (
                 <TableRow key={inv.id}>
                   <TableCell className="font-medium">{inv.invoice_number}</TableCell>
                   <TableCell>{formatDateBR(inv.invoice_date)}</TableCell>
+                  <TableCell>{new Date((inv as any).shipment_date).toLocaleDateString('pt-BR')}</TableCell>
                   <TableCell>{inv.company}</TableCell>
                   <TableCell>{inv.painting_company}</TableCell>
                   <TableCell>{Number(inv.total_weight).toFixed(3)} kg</TableCell>
@@ -504,8 +455,9 @@ export default function Invoices() {
           </DialogHeader>
           {selectedInvoice && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div><p className="text-xs text-muted-foreground">Data</p><p className="font-medium">{formatDateBR(selectedInvoice.invoice_date)}</p></div>
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <div><p className="text-xs text-muted-foreground">Data da Nota</p><p className="font-medium">{formatDateBR(selectedInvoice.invoice_date)}</p></div>
+                <div><p className="text-xs text-muted-foreground">Data da Remessa</p><p className="font-medium">{new Date((selectedInvoice as any).shipment_date).toLocaleDateString('pt-BR')}</p></div>
                 <div><p className="text-xs text-muted-foreground">Empresa</p><p className="font-medium">{selectedInvoice.company}</p></div>
                 <div><p className="text-xs text-muted-foreground">Pintura</p><p className="font-medium">{selectedInvoice.painting_company}</p></div>
                 <div><p className="text-xs text-muted-foreground">Status</p>{getStatusBadge(selectedInvoice.status)}</div>
@@ -517,15 +469,7 @@ export default function Invoices() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Perfil</TableHead>
-                    <TableHead>Cor</TableHead>
-                    <TableHead>Tamanho</TableHead>
-                    <TableHead>Peso</TableHead>
-                    <TableHead>Barras</TableHead>
-                    <TableHead>P. Teórico</TableHead>
-                    <TableHead>Divergência</TableHead>
-                    <TableHead>Pendente</TableHead>
-                    <TableHead>Recebido</TableHead>
+                    <TableHead>Perfil</TableHead><TableHead>Cor</TableHead><TableHead>Tamanho</TableHead><TableHead>Peso</TableHead><TableHead>Barras</TableHead><TableHead>P. Teórico</TableHead><TableHead>Divergência</TableHead><TableHead>Pendente</TableHead><TableHead>Recebido</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -537,9 +481,7 @@ export default function Invoices() {
                       <TableCell>{Number(item.weight).toFixed(3)} kg</TableCell>
                       <TableCell>{item.bar_quantity}</TableCell>
                       <TableCell>{Number(item.theoretical_weight).toFixed(4)} kg/m</TableCell>
-                      <TableCell className={Number(item.divergence_index) >= 0 ? 'text-status-recebida' : 'text-destructive'}>
-                        {Number(item.divergence_index).toFixed(2)}%
-                      </TableCell>
+                      <TableCell className={Number(item.divergence_index) >= 0 ? 'text-status-recebida' : 'text-destructive'}>{Number(item.divergence_index).toFixed(2)}%</TableCell>
                       <TableCell>{item.pending_quantity}</TableCell>
                       <TableCell>{item.received_quantity}</TableCell>
                     </TableRow>
