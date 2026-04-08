@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import {
   FileText, Package, BarChart3, Download, Settings, LogOut, Menu, X,
-  ClipboardList, Users, ChevronLeft, ChevronRight, ListChecks, Recycle
+  ClipboardList, Users, ChevronLeft, ChevronRight, ListChecks, Recycle, FileSpreadsheet
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
