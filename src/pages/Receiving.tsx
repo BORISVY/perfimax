@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import { Package, Edit, AlertTriangle, Lock, Unlock, Filter, X, Search } from 'lucide-react';
+import { Package, Edit, AlertTriangle, Lock, Unlock, Filter, X } from 'lucide-react';
 import { logActivity } from '@/lib/activityLogger';
 import type { Database } from '@/integrations/supabase/types';
 
@@ -40,14 +40,12 @@ export default function Receiving() {
   const [filters, setFilters] = useState({ search: '', painting_company: '' });
   const [receivingHistory, setReceivingHistory] = useState<any[]>([]);
 
-  // History filters
   const [historySearch, setHistorySearch] = useState('');
   const [historyDateFrom, setHistoryDateFrom] = useState('');
   const [historyDateTo, setHistoryDateTo] = useState('');
   const [historyType, setHistoryType] = useState('');
   const [showHistoryFilters, setShowHistoryFilters] = useState(false);
 
-  // Edit state
   const [editingEntry, setEditingEntry] = useState<any>(null);
   const [editPackages, setEditPackages] = useState(0);
   const [editBarsPerPackage, setEditBarsPerPackage] = useState(0);
@@ -85,6 +83,13 @@ export default function Receiving() {
     const totalBarsCalc = packages * barsPerPackage;
     const item = invoiceItems.find(i => i.id === selectedItemId);
     if (!item) return;
+
+    // Validate: cannot receive more than pending
+    if (totalBarsCalc > item.pending_quantity) {
+      toast.error(`Quantidade excede o pendente! Máximo permitido: ${item.pending_quantity} barras.`);
+      return;
+    }
+
     const inv = invoices.find(i => i.id === selectedInvoiceId);
 
     try {
@@ -132,8 +137,14 @@ export default function Receiving() {
     const diff = newTotal - oldTotal;
 
     try {
-      await supabase.from('receiving_entries').update({ packages: editPackages, bars_per_package: editBarsPerPackage, total_bars: newTotal, return_invoice_number: editReturnInvoice, is_scrap: editIsScrap } as any).eq('id', editingEntry.id);
+      // Validate edit doesn't exceed available
       const { data: item } = await supabase.from('invoice_items').select('*').eq('id', editingEntry.invoice_item_id).single();
+      if (item && diff > 0 && diff > item.pending_quantity) {
+        toast.error(`Quantidade excede o pendente! Máximo adicional: ${item.pending_quantity} barras.`);
+        return;
+      }
+
+      await supabase.from('receiving_entries').update({ packages: editPackages, bars_per_package: editBarsPerPackage, total_bars: newTotal, return_invoice_number: editReturnInvoice, is_scrap: editIsScrap } as any).eq('id', editingEntry.id);
       if (item) {
         const newReceived = item.received_quantity + diff;
         const newPending = item.bar_quantity - newReceived;
@@ -196,7 +207,13 @@ export default function Receiving() {
                 <Label>Selecionar Item</Label>
                 <Select value={selectedItemId} onValueChange={setSelectedItemId} disabled={!selectedInvoiceId}>
                   <SelectTrigger><SelectValue placeholder="Selecione um item" /></SelectTrigger>
-                  <SelectContent>{invoiceItems.map(item => (<SelectItem key={item.id} value={item.id}>{item.item_name} - {PAINT_COLORS.find(c => c.value === item.color)?.label} ({item.pending_quantity} pendentes)</SelectItem>))}</SelectContent>
+                  <SelectContent>
+                    {invoiceItems.map(item => (
+                      <SelectItem key={item.id} value={item.id}>
+                        {item.item_name} - {PAINT_COLORS.find(c => c.value === item.color)?.label} - {Number(item.size_meters).toFixed(3)}m ({item.pending_quantity} pendentes)
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </div>
             </div>
@@ -204,9 +221,13 @@ export default function Receiving() {
               <div className="p-3 bg-muted rounded-lg text-sm space-y-1">
                 <p><strong>Perfil:</strong> {selectedItem.item_name}</p>
                 <p><strong>Cor:</strong> {PAINT_COLORS.find(c => c.value === selectedItem.color)?.label}</p>
+                <p><strong>Tamanho:</strong> {Number(selectedItem.size_meters).toFixed(3)} m</p>
                 <p><strong>Total de Barras:</strong> {selectedItem.bar_quantity}</p>
                 <p><strong>Já Recebidas:</strong> {selectedItem.received_quantity}</p>
                 <p><strong>Pendentes:</strong> {selectedItem.pending_quantity}</p>
+                {totalBars > selectedItem.pending_quantity && totalBars > 0 && (
+                  <p className="text-destructive font-medium mt-1">⚠ Quantidade excede o pendente ({selectedItem.pending_quantity} barras disponíveis)</p>
+                )}
               </div>
             )}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -225,7 +246,7 @@ export default function Receiving() {
               <div className="space-y-2"><Label>Barras por Pacote</Label><Input type="number" min={0} value={barsPerPackage || ''} onChange={(e) => setBarsPerPackage(Number(e.target.value))} /></div>
               <div className="space-y-2"><Label>Total de Barras</Label><div className="h-10 flex items-center px-3 bg-muted rounded-md font-bold text-lg">{totalBars}</div></div>
             </div>
-            <Button onClick={handleReceive} disabled={!selectedItemId || totalBars <= 0} className="w-full md:w-auto">{isScrap ? 'Confirmar Sucateio' : 'Confirmar Recebimento'}</Button>
+            <Button onClick={handleReceive} disabled={!selectedItemId || totalBars <= 0 || (selectedItem ? totalBars > selectedItem.pending_quantity : false)} className="w-full md:w-auto">{isScrap ? 'Confirmar Sucateio' : 'Confirmar Recebimento'}</Button>
           </CardContent>
         </Card>
       )}
@@ -272,13 +293,13 @@ export default function Receiving() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Data</TableHead><TableHead>Nota Envio</TableHead><TableHead>Nota Retorno</TableHead><TableHead>Item</TableHead><TableHead>Cor</TableHead><TableHead>Pacotes</TableHead><TableHead>Barras/Pct</TableHead><TableHead>Total</TableHead><TableHead>Tipo</TableHead>
+                  <TableHead>Data</TableHead><TableHead>Nota Envio</TableHead><TableHead>Nota Retorno</TableHead><TableHead>Item</TableHead><TableHead>Cor</TableHead><TableHead>Tamanho</TableHead><TableHead>Pacotes</TableHead><TableHead>Barras/Pct</TableHead><TableHead>Total</TableHead><TableHead>Tipo</TableHead>
                   {isAdmin && <TableHead>Ações</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredHistory.length === 0 ? (
-                  <TableRow><TableCell colSpan={10} className="text-center py-8 text-muted-foreground">Nenhum recebimento encontrado</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={11} className="text-center py-8 text-muted-foreground">Nenhum recebimento encontrado</TableCell></TableRow>
                 ) : filteredHistory.map(entry => (
                   <TableRow key={entry.id}>
                     <TableCell>{new Date(entry.received_at).toLocaleDateString('pt-BR')}</TableCell>
@@ -286,6 +307,7 @@ export default function Receiving() {
                     <TableCell>{entry.return_invoice_number || '-'}</TableCell>
                     <TableCell>{entry.invoice_items?.item_name}</TableCell>
                     <TableCell>{PAINT_COLORS.find(c => c.value === entry.invoice_items?.color)?.label}</TableCell>
+                    <TableCell>{entry.invoice_items?.size_meters ? Number(entry.invoice_items.size_meters).toFixed(3) + ' m' : '-'}</TableCell>
                     <TableCell>{entry.packages}</TableCell>
                     <TableCell>{entry.bars_per_package}</TableCell>
                     <TableCell className="font-bold">{entry.total_bars}</TableCell>

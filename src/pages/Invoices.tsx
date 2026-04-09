@@ -9,8 +9,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import { Plus, Edit, Trash2, Eye, Search } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, Search, Filter, Split } from 'lucide-react';
 import { formatDateBR } from '@/lib/dateUtils';
 import { logActivity } from '@/lib/activityLogger';
 import type { Database } from '@/integrations/supabase/types';
@@ -34,6 +35,25 @@ const statusLabels: Record<string, string> = {
   recebida: 'Recebida',
 };
 
+interface SplitPart {
+  color: PaintColor;
+  bar_quantity: number;
+  weight: number;
+}
+
+interface NewItem {
+  catalog_item_id: string;
+  item_name: string;
+  color: PaintColor;
+  size_meters: number;
+  weight: number;
+  bar_quantity: number;
+  theoretical_weight: number;
+  isSplit: boolean;
+  splitParts: SplitPart[];
+  splitCount: number;
+}
+
 export default function Invoices() {
   const { user, isAdmin } = useAuth();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
@@ -44,8 +64,8 @@ export default function Invoices() {
   const [isViewOpen, setIsViewOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
+  const [showOnlyActive, setShowOnlyActive] = useState(false);
 
-  // Company suggestions
   const [companySuggestions, setCompanySuggestions] = useState<string[]>([]);
   const [paintingSuggestions, setPaintingSuggestions] = useState<string[]>([]);
   const [showCompanySuggestions, setShowCompanySuggestions] = useState(false);
@@ -58,26 +78,13 @@ export default function Invoices() {
     painting_company: '',
   });
 
-  const [newItems, setNewItems] = useState<{
-    catalog_item_id: string;
-    item_name: string;
-    color: PaintColor;
-    size_meters: number;
-    weight: number;
-    bar_quantity: number;
-    theoretical_weight: number;
-  }[]>([]);
-
+  const [newItems, setNewItems] = useState<NewItem[]>([]);
   const [itemSearches, setItemSearches] = useState<Record<number, string>>({});
   const [activeSearchIndex, setActiveSearchIndex] = useState<number | null>(null);
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
 
-  useEffect(() => {
-    fetchInvoices();
-    fetchCatalogItems();
-  }, []);
+  useEffect(() => { fetchInvoices(); fetchCatalogItems(); }, []);
 
-  // Compute unique company names for suggestions
   const uniqueCompanies = useMemo(() => [...new Set(invoices.map(i => i.company))].filter(Boolean), [invoices]);
   const uniquePaintingCompanies = useMemo(() => [...new Set(invoices.map(i => i.painting_company))].filter(Boolean), [invoices]);
 
@@ -108,6 +115,7 @@ export default function Invoices() {
   const addItemToList = () => {
     setNewItems([...newItems, {
       catalog_item_id: '', item_name: '', color: 'branca', size_meters: 0, weight: 0, bar_quantity: 0, theoretical_weight: 0,
+      isSplit: false, splitParts: [], splitCount: 2,
     }]);
   };
 
@@ -124,22 +132,87 @@ export default function Invoices() {
     setNewItems(updated);
   };
 
+  const toggleSplit = (index: number) => {
+    const updated = [...newItems];
+    updated[index].isSplit = !updated[index].isSplit;
+    if (updated[index].isSplit) {
+      updated[index].splitParts = Array.from({ length: updated[index].splitCount }, () => ({ color: 'branca' as PaintColor, bar_quantity: 0, weight: 0 }));
+    } else {
+      updated[index].splitParts = [];
+    }
+    setNewItems(updated);
+  };
+
+  const handleSplitCountChange = (index: number, count: number) => {
+    const updated = [...newItems];
+    updated[index].splitCount = count;
+    updated[index].splitParts = Array.from({ length: count }, (_, i) => updated[index].splitParts[i] || { color: 'branca' as PaintColor, bar_quantity: 0, weight: 0 });
+    setNewItems(updated);
+  };
+
+  const applySplit = (index: number) => {
+    const item = newItems[index];
+    if (!item.isSplit || item.splitParts.length === 0) return;
+    const totalBars = item.splitParts.reduce((s, p) => s + p.bar_quantity, 0);
+    if (totalBars === 0) { toast.error('Preencha as quantidades de barras'); return; }
+    const updated = [...newItems];
+    // Calculate proportional weight for each part
+    updated[index].splitParts = item.splitParts.map(part => ({
+      ...part,
+      weight: totalBars > 0 ? (part.bar_quantity / totalBars) * item.weight : 0,
+    }));
+    // Update total bar_quantity
+    updated[index].bar_quantity = totalBars;
+    setNewItems(updated);
+    toast.success('Peso distribuído proporcionalmente!');
+  };
+
+  const updateSplitPart = (itemIndex: number, partIndex: number, field: string, value: any) => {
+    const updated = [...newItems];
+    (updated[itemIndex].splitParts[partIndex] as any)[field] = value;
+    setNewItems(updated);
+  };
+
   const removeItem = (index: number) => setNewItems(newItems.filter((_, i) => i !== index));
+
+  const getExpandedItems = (): { catalog_item_id: string; item_name: string; color: PaintColor; size_meters: number; weight: number; bar_quantity: number; theoretical_weight: number }[] => {
+    const result: any[] = [];
+    for (const item of newItems) {
+      if (item.isSplit && item.splitParts.length > 0) {
+        for (const part of item.splitParts) {
+          if (part.bar_quantity > 0) {
+            result.push({
+              catalog_item_id: item.catalog_item_id, item_name: item.item_name, color: part.color,
+              size_meters: item.size_meters, weight: part.weight, bar_quantity: part.bar_quantity, theoretical_weight: item.theoretical_weight,
+            });
+          }
+        }
+      } else {
+        result.push({
+          catalog_item_id: item.catalog_item_id, item_name: item.item_name, color: item.color,
+          size_meters: item.size_meters, weight: item.weight, bar_quantity: item.bar_quantity, theoretical_weight: item.theoretical_weight,
+        });
+      }
+    }
+    return result;
+  };
+
   const getTotalWeight = () => newItems.reduce((sum, item) => sum + Number(item.weight), 0);
 
   const getTotalDivergence = () => {
-    const items = newItems.filter(i => i.weight > 0 && i.size_meters > 0 && i.bar_quantity > 0 && i.theoretical_weight > 0);
-    if (items.length === 0) return 0;
-    const total = items.reduce((sum, item) => {
+    const expanded = getExpandedItems().filter(i => i.weight > 0 && i.size_meters > 0 && i.bar_quantity > 0 && i.theoretical_weight > 0);
+    if (expanded.length === 0) return 0;
+    const total = expanded.reduce((sum, item) => {
       const { divergenceIndex } = calcDivergenceIndex(item.weight, item.size_meters, item.bar_quantity, item.theoretical_weight);
       return sum + divergenceIndex;
     }, 0);
-    return total / items.length;
+    return total / expanded.length;
   };
 
   const handleSaveInvoice = async () => {
     if (!user) return;
-    if (newItems.length === 0) { toast.error('Adicione pelo menos um item à nota.'); return; }
+    const expanded = getExpandedItems();
+    if (expanded.length === 0) { toast.error('Adicione pelo menos um item à nota.'); return; }
 
     const totalWeight = getTotalWeight();
     const totalDivergence = getTotalDivergence();
@@ -150,7 +223,7 @@ export default function Invoices() {
           ...form, total_weight: totalWeight, total_divergence_index: totalDivergence,
         }).eq('id', editingInvoice.id);
         await supabase.from('invoice_items').delete().eq('invoice_id', editingInvoice.id);
-        const items = newItems.map(item => {
+        const items = expanded.map(item => {
           const { theoreticalTotalWeight, divergenceIndex } = calcDivergenceIndex(item.weight, item.size_meters, item.bar_quantity, item.theoretical_weight);
           return { invoice_id: editingInvoice.id, catalog_item_id: item.catalog_item_id, item_name: item.item_name, color: item.color, size_meters: item.size_meters, weight: item.weight, bar_quantity: item.bar_quantity, theoretical_weight: item.theoretical_weight, theoretical_total_weight: theoreticalTotalWeight, divergence_index: divergenceIndex, pending_quantity: item.bar_quantity, received_quantity: 0 };
         });
@@ -162,7 +235,7 @@ export default function Invoices() {
           ...form, total_weight: totalWeight, total_divergence_index: totalDivergence, created_by: user.id,
         }).select().single();
         if (error) throw error;
-        const items = newItems.map(item => {
+        const items = expanded.map(item => {
           const { theoreticalTotalWeight, divergenceIndex } = calcDivergenceIndex(item.weight, item.size_meters, item.bar_quantity, item.theoretical_weight);
           return { invoice_id: invoiceData.id, catalog_item_id: item.catalog_item_id, item_name: item.item_name, color: item.color, size_meters: item.size_meters, weight: item.weight, bar_quantity: item.bar_quantity, theoretical_weight: item.theoretical_weight, theoretical_total_weight: theoreticalTotalWeight, divergence_index: divergenceIndex, pending_quantity: item.bar_quantity, received_quantity: 0 };
         });
@@ -194,6 +267,7 @@ export default function Invoices() {
       setNewItems(data.map(d => ({
         catalog_item_id: d.catalog_item_id, item_name: d.item_name, color: d.color,
         size_meters: Number(d.size_meters), weight: Number(d.weight), bar_quantity: d.bar_quantity, theoretical_weight: Number(d.theoretical_weight),
+        isSplit: false, splitParts: [], splitCount: 2,
       })));
     }
     setIsCreateOpen(true);
@@ -214,11 +288,12 @@ export default function Invoices() {
     setIsViewOpen(true);
   };
 
-  const filteredInvoices = invoices.filter(inv =>
-    inv.invoice_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    inv.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    inv.painting_company.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredInvoices = invoices.filter(inv => {
+    if (showOnlyActive && inv.status === 'recebida') return false;
+    return inv.invoice_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      inv.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      inv.painting_company.toLowerCase().includes(searchTerm.toLowerCase());
+  });
 
   const getFilteredCatalogItems = (search: string) => catalogItems.filter(c => c.name.toLowerCase().includes(search.toLowerCase()));
   const getStatusBadge = (status: string) => {
@@ -237,11 +312,14 @@ export default function Invoices() {
           <h1 className="text-2xl font-bold text-foreground">Notas Fiscais</h1>
           <p className="text-muted-foreground">Gerencie suas notas fiscais de envio para pintura</p>
         </div>
-        <div className="flex gap-2 w-full sm:w-auto">
+        <div className="flex gap-2 w-full sm:w-auto flex-wrap">
           <div className="relative flex-1 sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Buscar notas..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-9" />
           </div>
+          <Button variant={showOnlyActive ? "default" : "outline"} size="sm" onClick={() => setShowOnlyActive(!showOnlyActive)} className="whitespace-nowrap">
+            <Filter className="h-4 w-4 mr-1" />{showOnlyActive ? 'Pendentes' : 'Todas'}
+          </Button>
           {isAdmin && (
             <Dialog open={isCreateOpen} onOpenChange={(open) => { if (!open) resetForm(); setIsCreateOpen(open); }}>
               <DialogTrigger asChild>
@@ -303,7 +381,12 @@ export default function Invoices() {
                         <CardContent className="p-4 space-y-3">
                           <div className="flex justify-between items-center">
                             <span className="font-medium text-sm">Item {index + 1}</span>
-                            <Button variant="ghost" size="icon" onClick={() => removeItem(index)} className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                            <div className="flex gap-1">
+                              <Button variant={item.isSplit ? "default" : "outline"} size="sm" onClick={() => toggleSplit(index)} title="Desmembrar item">
+                                <Split className="h-4 w-4 mr-1" />{item.isSplit ? 'Desmembrando' : 'Desmembrar'}
+                              </Button>
+                              <Button variant="ghost" size="icon" onClick={() => removeItem(index)} className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                            </div>
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                             <div className="space-y-1">
@@ -327,15 +410,17 @@ export default function Invoices() {
                                 )}
                               </div>
                             </div>
-                            <div className="space-y-1">
-                              <Label className="text-xs">Cor</Label>
-                              <Select value={item.color} onValueChange={(v) => updateItem(index, 'color', v)}>
-                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                  {PAINT_COLORS.map(c => (<SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>))}
-                                </SelectContent>
-                              </Select>
-                            </div>
+                            {!item.isSplit && (
+                              <div className="space-y-1">
+                                <Label className="text-xs">Cor</Label>
+                                <Select value={item.color} onValueChange={(v) => updateItem(index, 'color', v)}>
+                                  <SelectTrigger><SelectValue /></SelectTrigger>
+                                  <SelectContent>
+                                    {PAINT_COLORS.map(c => (<SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            )}
                             <div className="space-y-1">
                               <Label className="text-xs">Tamanho (m)</Label>
                               {item.catalog_item_id && getSizesForItem(item.catalog_item_id).length > 0 ? (
@@ -352,19 +437,74 @@ export default function Invoices() {
                               )}
                             </div>
                             <div className="space-y-1">
-                              <Label className="text-xs">Peso (kg)</Label>
+                              <Label className="text-xs">Peso Total (kg)</Label>
                               <Input type="number" step="0.001" value={item.weight || ''} onChange={(e) => updateItem(index, 'weight', Number(e.target.value))} />
                             </div>
-                            <div className="space-y-1">
-                              <Label className="text-xs">Qtd Barras</Label>
-                              <Input type="number" value={item.bar_quantity || ''} onChange={(e) => updateItem(index, 'bar_quantity', Number(e.target.value))} />
-                            </div>
+                            {!item.isSplit && (
+                              <div className="space-y-1">
+                                <Label className="text-xs">Qtd Barras</Label>
+                                <Input type="number" value={item.bar_quantity || ''} onChange={(e) => updateItem(index, 'bar_quantity', Number(e.target.value))} />
+                              </div>
+                            )}
                             <div className="space-y-1">
                               <Label className="text-xs">Peso Teórico (kg/m)</Label>
                               <Input type="number" step="0.0001" value={item.theoretical_weight || ''} onChange={(e) => updateItem(index, 'theoretical_weight', Number(e.target.value))} />
                             </div>
                           </div>
-                          {item.weight > 0 && item.size_meters > 0 && item.bar_quantity > 0 && item.theoretical_weight > 0 && (
+
+                          {/* Split / Dismemberment Section */}
+                          {item.isSplit && (
+                            <div className="border rounded-lg p-3 bg-muted/50 space-y-3">
+                              <div className="flex items-center gap-3">
+                                <Label className="text-xs whitespace-nowrap">Nº de Desmembramentos:</Label>
+                                <Select value={String(item.splitCount)} onValueChange={(v) => handleSplitCountChange(index, Number(v))}>
+                                  <SelectTrigger className="w-20"><SelectValue /></SelectTrigger>
+                                  <SelectContent>
+                                    {[2,3,4,5].map(n => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}
+                                  </SelectContent>
+                                </Select>
+                                <Button size="sm" onClick={() => applySplit(index)}>Calcular Pesos</Button>
+                              </div>
+                              <div className="space-y-2">
+                                {item.splitParts.map((part, pi) => (
+                                  <div key={pi} className="grid grid-cols-3 gap-2 items-end">
+                                    <div className="space-y-1">
+                                      <Label className="text-xs">Cor {pi + 1}</Label>
+                                      <Select value={part.color} onValueChange={(v) => updateSplitPart(index, pi, 'color', v)}>
+                                        <SelectTrigger><SelectValue /></SelectTrigger>
+                                        <SelectContent>
+                                          {PAINT_COLORS.map(c => (<SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <Label className="text-xs">Barras</Label>
+                                      <Input type="number" value={part.bar_quantity || ''} onChange={(e) => updateSplitPart(index, pi, 'bar_quantity', Number(e.target.value))} />
+                                    </div>
+                                    <div className="space-y-1">
+                                      <Label className="text-xs">Peso (kg)</Label>
+                                      <Input type="number" step="0.001" value={part.weight ? part.weight.toFixed(3) : ''} readOnly className="bg-muted" />
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                              {item.splitParts.some(p => p.weight > 0) && (
+                                <div className="text-xs text-muted-foreground space-y-1">
+                                  {item.splitParts.filter(p => p.bar_quantity > 0).map((part, pi) => {
+                                    const { divergenceIndex } = calcDivergenceIndex(part.weight, item.size_meters, part.bar_quantity, item.theoretical_weight);
+                                    return (
+                                      <div key={pi} className="flex gap-3">
+                                        <span>{PAINT_COLORS.find(c => c.value === part.color)?.label}: {part.bar_quantity} barras, {part.weight.toFixed(3)} kg</span>
+                                        <span>Divergência: <strong className={divergenceIndex >= 0 ? 'text-status-recebida' : 'text-destructive'}>{divergenceIndex.toFixed(2)}%</strong></span>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {!item.isSplit && item.weight > 0 && item.size_meters > 0 && item.bar_quantity > 0 && item.theoretical_weight > 0 && (
                             <div className="flex gap-4 text-xs text-muted-foreground bg-muted p-2 rounded">
                               <span>Peso Total Teórico: <strong>{(item.size_meters * item.bar_quantity * item.theoretical_weight).toFixed(3)} kg</strong></span>
                               <span>Índice de Divergência: <strong className={calcDivergenceIndex(item.weight, item.size_meters, item.bar_quantity, item.theoretical_weight).divergenceIndex >= 0 ? 'text-status-recebida' : 'text-destructive'}>
@@ -423,7 +563,7 @@ export default function Invoices() {
                 <TableRow key={inv.id}>
                   <TableCell className="font-medium">{inv.invoice_number}</TableCell>
                   <TableCell>{formatDateBR(inv.invoice_date)}</TableCell>
-                  <TableCell>{new Date((inv as any).shipment_date).toLocaleDateString('pt-BR')}</TableCell>
+                  <TableCell>{new Date(inv.shipment_date).toLocaleDateString('pt-BR')}</TableCell>
                   <TableCell>{inv.company}</TableCell>
                   <TableCell>{inv.painting_company}</TableCell>
                   <TableCell>{Number(inv.total_weight).toFixed(3)} kg</TableCell>
@@ -457,7 +597,7 @@ export default function Invoices() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                 <div><p className="text-xs text-muted-foreground">Data da Nota</p><p className="font-medium">{formatDateBR(selectedInvoice.invoice_date)}</p></div>
-                <div><p className="text-xs text-muted-foreground">Data da Remessa</p><p className="font-medium">{new Date((selectedInvoice as any).shipment_date).toLocaleDateString('pt-BR')}</p></div>
+                <div><p className="text-xs text-muted-foreground">Data da Remessa</p><p className="font-medium">{new Date(selectedInvoice.shipment_date).toLocaleDateString('pt-BR')}</p></div>
                 <div><p className="text-xs text-muted-foreground">Empresa</p><p className="font-medium">{selectedInvoice.company}</p></div>
                 <div><p className="text-xs text-muted-foreground">Pintura</p><p className="font-medium">{selectedInvoice.painting_company}</p></div>
                 <div><p className="text-xs text-muted-foreground">Status</p>{getStatusBadge(selectedInvoice.status)}</div>

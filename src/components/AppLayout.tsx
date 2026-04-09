@@ -12,11 +12,11 @@ const navItems = [
   { path: '/notas', label: 'Notas Fiscais', icon: FileText },
   { path: '/recebimentos', label: 'Recebimentos', icon: ClipboardList },
   { path: '/acompanhamento', label: 'Acompanhamento', icon: ListChecks },
+  { path: '/cadastro', label: 'Cadastro de Itens', icon: Settings, adminOnly: true },
   { path: '/estoque', label: 'Resumo de Itens', icon: Package },
+  { path: '/sucata', label: 'Venda de Sucata', icon: Recycle },
   { path: '/dashboard', label: 'Dashboard', icon: BarChart3 },
   { path: '/relatorios', label: 'Relatórios', icon: Download },
-  { path: '/cadastro', label: 'Cadastro de Itens', icon: Settings },
-  { path: '/sucata', label: 'Venda de Sucata', icon: Recycle },
   { path: '/importacao', label: 'Importar / Exportar', icon: FileSpreadsheet },
 ];
 
@@ -57,7 +57,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
-            if (item.path === '/cadastro' && !isAdmin) return null;
+            if ((item as any).adminOnly && !isAdmin) return null;
             const isActive = location.pathname === item.path;
             return (
               <Link key={item.path} to={item.path} onClick={() => setMobileOpen(false)}
