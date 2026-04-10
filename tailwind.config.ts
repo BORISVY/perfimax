@@ -61,7 +61,7 @@ export default {
           ring: "hsl(var(--sidebar-ring))",
         },
         status: {
-          enviada: "hsl(var(--status-enviada))",
+          "na-pintura": "hsl(var(--status-na-pintura))",
           andamento: "hsl(var(--status-andamento))",
           recebida: "hsl(var(--status-recebida))",
         },

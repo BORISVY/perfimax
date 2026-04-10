@@ -36,8 +36,8 @@
 
     --radius: 0.5rem;
 
-    --status-enviada: 215 80% 48%;
-    --status-enviada-foreground: 0 0% 100%;
+    --status-na-pintura: 215 80% 48%;
+    --status-na-pintura-foreground: 0 0% 100%;
     --status-andamento: 38 92% 50%;
     --status-andamento-foreground: 0 0% 100%;
     --status-recebida: 142 71% 45%;
@@ -96,8 +96,8 @@
 }
 
 @layer utilities {
-  .status-enviada {
-    @apply bg-[hsl(var(--status-enviada))] text-[hsl(var(--status-enviada-foreground))];
+  .status-na-pintura {
+    @apply bg-[hsl(var(--status-na-pintura))] text-[hsl(var(--status-na-pintura-foreground))];
   }
   .status-andamento {
     @apply bg-[hsl(var(--status-andamento))] text-[hsl(var(--status-andamento-foreground))];
