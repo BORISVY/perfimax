@@ -30,7 +30,7 @@ const PAINT_COLORS: { value: PaintColor; label: string }[] = [
 ];
 
 const statusLabels: Record<string, string> = {
-  enviada: 'Enviada',
+  na_pintura: 'Na Pintura',
   em_andamento: 'Em Andamento',
   recebida: 'Recebida',
 };
@@ -297,7 +297,7 @@ export default function Invoices() {
 
   const getFilteredCatalogItems = (search: string) => catalogItems.filter(c => c.name.toLowerCase().includes(search.toLowerCase()));
   const getStatusBadge = (status: string) => {
-    const cls = status === 'enviada' ? 'status-enviada' : status === 'em_andamento' ? 'status-andamento' : 'status-recebida';
+    const cls = status === 'na_pintura' ? 'status-na-pintura' : status === 'em_andamento' ? 'status-andamento' : 'status-recebida';
     return <Badge className={cls}>{statusLabels[status]}</Badge>;
   };
   const getSizesForItem = (catalogItemId: string) => catalogItems.find(c => c.id === catalogItemId)?.item_sizes || [];

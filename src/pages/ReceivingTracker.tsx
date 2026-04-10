@@ -19,8 +19,8 @@ const PAINT_COLORS = [
   { value: 'preto_microtexturizado', label: 'Preto Microtexturizado' },
 ];
 
-const statusLabels: Record<string, string> = { enviada: 'Enviada', em_andamento: 'Em Andamento', recebida: 'Recebida' };
-const statusColors: Record<string, string> = { enviada: 'bg-blue-500/10 text-blue-700 border-blue-300', em_andamento: 'bg-yellow-500/10 text-yellow-700 border-yellow-300', recebida: 'bg-green-500/10 text-green-700 border-green-300' };
+const statusLabels: Record<string, string> = { na_pintura: 'Na Pintura', em_andamento: 'Em Andamento', recebida: 'Recebida' };
+const statusColors: Record<string, string> = { na_pintura: 'bg-blue-500/10 text-blue-700 border-blue-300', em_andamento: 'bg-yellow-500/10 text-yellow-700 border-yellow-300', recebida: 'bg-green-500/10 text-green-700 border-green-300' };
 
 export default function ReceivingTracker() {
   const [invoices, setInvoices] = useState<any[]>([]);

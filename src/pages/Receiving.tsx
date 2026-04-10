@@ -55,7 +55,7 @@ export default function Receiving() {
   useEffect(() => { fetchInvoices(); fetchHistory(); }, []);
 
   const fetchInvoices = async () => {
-    const { data } = await supabase.from('invoices').select('*').in('status', ['enviada', 'em_andamento']).order('invoice_date', { ascending: false });
+    const { data } = await supabase.from('invoices').select('*').in('status', ['na_pintura', 'em_andamento']).order('invoice_date', { ascending: false });
     if (data) setInvoices(data);
   };
 
@@ -121,7 +121,7 @@ export default function Receiving() {
       const updatedItems = allItems.map(i => i.id === updatedItemId ? { ...i, received_quantity: newReceived, pending_quantity: Math.max(0, newPending) } : i);
       const allRecv = updatedItems.every(i => i.pending_quantity <= 0);
       const someRecv = updatedItems.some(i => i.received_quantity > 0);
-      const newStatus = allRecv ? 'recebida' : someRecv ? 'em_andamento' : 'enviada';
+      const newStatus = allRecv ? 'recebida' : someRecv ? 'em_andamento' : 'na_pintura';
       await supabase.from('invoices').update({ status: newStatus as any }).eq('id', invoiceId);
     }
   };

@@ -10,7 +10,7 @@ import { Download, FileText, Package, BarChart3, Recycle, TrendingUp, ArrowLeft 
 import { toast } from 'sonner';
 
 const PAINT_COLORS: Record<string, string> = { branca: 'Branca', preta: 'Preta', amadeirado: 'Amadeirado', natural: 'Natural', preto_microtexturizado: 'Preto Microtexturizado' };
-const statusLabels: Record<string, string> = { enviada: 'Enviada', em_andamento: 'Em Andamento', recebida: 'Recebida' };
+const statusLabels: Record<string, string> = { na_pintura: 'Na Pintura', em_andamento: 'Em Andamento', recebida: 'Recebida' };
 
 type ReportType = 'menu' | 'invoices' | 'items' | 'receiving' | 'stock' | 'weight_period' | 'weight_company' | 'weight_painting' | 'scrap_sales';
 
