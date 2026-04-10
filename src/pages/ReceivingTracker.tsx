@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Search, ChevronDown, ChevronUp, Filter, X } from 'lucide-react';
+import { Search, ChevronDown, ChevronUp, Filter, X, Package, Clock, CheckCircle, AlertTriangle } from 'lucide-react';
 
 const PAINT_COLORS = [
   { value: 'branca', label: 'Branca' },
@@ -30,14 +30,14 @@ export default function ReceivingTracker() {
   const [detailInvoice, setDetailInvoice] = useState<any>(null);
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState('');
+  const [filterStatus, setFilterStatus] = useState('em_andamento');
   const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => { fetchData(); }, []);
 
   const fetchData = async () => {
     const [invRes, itemsRes, recRes] = await Promise.all([
-      supabase.from('invoices').select('*').in('status', ['em_andamento', 'recebida']).order('invoice_date', { ascending: false }),
+      supabase.from('invoices').select('*').order('invoice_date', { ascending: false }),
       supabase.from('invoice_items').select('*'),
       supabase.from('receiving_entries').select('*, invoice_items(item_name, color, size_meters), invoices(invoice_number, company)').order('received_at', { ascending: false }),
     ]);
@@ -59,12 +59,17 @@ export default function ReceivingTracker() {
   const getEntriesForItem = (itemId: string) => receivingEntries.filter(e => e.invoice_item_id === itemId);
   const hasActiveFilters = searchTerm || filterStatus;
 
+  // Summary stats
+  const totalNaPintura = invoices.filter(i => i.status === 'na_pintura').length;
+  const totalEmAndamento = invoices.filter(i => i.status === 'em_andamento').length;
+  const totalRecebida = invoices.filter(i => i.status === 'recebida').length;
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Acompanhamento de Recebimentos</h1>
-          <p className="text-muted-foreground">Visão detalhada de todas as notas em andamento e concluídas</p>
+          <p className="text-muted-foreground">Visão detalhada de todas as notas e seus status</p>
         </div>
         <div className="flex gap-2">
           {hasActiveFilters && (
@@ -92,6 +97,7 @@ export default function ReceivingTracker() {
                   <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__all">Todos</SelectItem>
+                    <SelectItem value="na_pintura">Na Pintura</SelectItem>
                     <SelectItem value="em_andamento">Em Andamento</SelectItem>
                     <SelectItem value="recebida">Recebida</SelectItem>
                   </SelectContent>
@@ -103,10 +109,34 @@ export default function ReceivingTracker() {
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold">{filteredInvoices.length}</p><p className="text-xs text-muted-foreground">Total Notas</p></CardContent></Card>
-        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-yellow-600">{filteredInvoices.filter(i => i.status === 'em_andamento').length}</p><p className="text-xs text-muted-foreground">Em Andamento</p></CardContent></Card>
-        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-green-600">{filteredInvoices.filter(i => i.status === 'recebida').length}</p><p className="text-xs text-muted-foreground">Concluídas</p></CardContent></Card>
-        <Card><CardContent className="p-4 text-center"><p className="text-2xl font-bold text-destructive">{receivingEntries.filter(e => e.is_scrap && filteredInvoices.some(i => i.id === e.invoice_id)).reduce((s: number, e: any) => s + e.total_bars, 0)}</p><p className="text-xs text-muted-foreground">Barras Sucateadas</p></CardContent></Card>
+        <Card className="cursor-pointer hover:ring-2 ring-primary/30 transition-all" onClick={() => setFilterStatus('')}>
+          <CardContent className="p-4 text-center">
+            <Package className="h-5 w-5 mx-auto mb-1 text-primary" />
+            <p className="text-2xl font-bold">{filteredInvoices.length}</p>
+            <p className="text-xs text-muted-foreground">Notas Filtradas</p>
+          </CardContent>
+        </Card>
+        <Card className="cursor-pointer hover:ring-2 ring-primary/30 transition-all" onClick={() => setFilterStatus('na_pintura')}>
+          <CardContent className="p-4 text-center">
+            <Clock className="h-5 w-5 mx-auto mb-1 text-status-na-pintura" />
+            <p className="text-2xl font-bold text-status-na-pintura">{totalNaPintura}</p>
+            <p className="text-xs text-muted-foreground">Na Pintura</p>
+          </CardContent>
+        </Card>
+        <Card className="cursor-pointer hover:ring-2 ring-primary/30 transition-all" onClick={() => setFilterStatus('em_andamento')}>
+          <CardContent className="p-4 text-center">
+            <AlertTriangle className="h-5 w-5 mx-auto mb-1 text-status-andamento" />
+            <p className="text-2xl font-bold text-status-andamento">{totalEmAndamento}</p>
+            <p className="text-xs text-muted-foreground">Em Andamento</p>
+          </CardContent>
+        </Card>
+        <Card className="cursor-pointer hover:ring-2 ring-primary/30 transition-all" onClick={() => setFilterStatus('recebida')}>
+          <CardContent className="p-4 text-center">
+            <CheckCircle className="h-5 w-5 mx-auto mb-1 text-status-recebida" />
+            <p className="text-2xl font-bold text-status-recebida">{totalRecebida}</p>
+            <p className="text-xs text-muted-foreground">Concluídas</p>
+          </CardContent>
+        </Card>
       </div>
 
       <div className="space-y-3">
@@ -116,9 +146,10 @@ export default function ReceivingTracker() {
           const items = getItemsForInvoice(inv.id);
           const entries = getEntriesForInvoice(inv.id);
           const isExpanded = expandedInvoice === inv.id;
-          const totalReceivedBars = entries.filter((e: any) => !e.is_scrap).reduce((s: number, e: any) => s + e.total_bars, 0);
           const totalScrapBars = entries.filter((e: any) => e.is_scrap).reduce((s: number, e: any) => s + e.total_bars, 0);
           const totalBars = items.reduce((s: number, i: any) => s + i.bar_quantity, 0);
+          const totalPending = items.reduce((s: number, i: any) => s + i.pending_quantity, 0);
+          const totalWeight = Number(inv.total_weight);
           const returnInvoices = [...new Set(entries.map((e: any) => e.return_invoice_number).filter(Boolean))];
 
           return (
@@ -136,8 +167,9 @@ export default function ReceivingTracker() {
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
-                  <div className="text-right text-sm">
-                    <p><strong>{totalReceivedBars}</strong>/{totalBars} barras</p>
+                  <div className="text-right text-sm space-y-0.5">
+                    <p><strong>{totalBars}</strong> barras | <strong>{totalWeight.toFixed(2)}</strong> kg</p>
+                    {totalPending > 0 && <p className="text-yellow-600 font-medium">{totalPending} barras faltantes</p>}
                     {totalScrapBars > 0 && <p className="text-destructive">{totalScrapBars} sucateadas</p>}
                     {returnInvoices.length > 0 && <p className="text-xs text-muted-foreground">NF Ret: {returnInvoices.join(', ')}</p>}
                   </div>
@@ -166,8 +198,8 @@ export default function ReceivingTracker() {
                                 <TableCell>{item.size_meters}</TableCell>
                                 <TableCell>{Number(item.weight).toFixed(2)}</TableCell>
                                 <TableCell>{item.bar_quantity}</TableCell>
-                                <TableCell className="text-green-600 font-medium">{item.received_quantity}</TableCell>
-                                <TableCell className={item.pending_quantity > 0 ? 'text-yellow-600 font-medium' : 'text-green-600'}>{item.pending_quantity}</TableCell>
+                                <TableCell className="text-status-recebida font-medium">{item.received_quantity}</TableCell>
+                                <TableCell className={item.pending_quantity > 0 ? 'text-status-andamento font-medium' : 'text-status-recebida'}>{item.pending_quantity}</TableCell>
                                 <TableCell><Button variant="ghost" size="sm" onClick={() => setDetailInvoice({ item, entries: itemEntries })}>Ver</Button></TableCell>
                               </TableRow>
                             );
