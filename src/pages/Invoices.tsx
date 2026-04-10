@@ -547,6 +547,7 @@ export default function Invoices() {
                   {newItems.length > 0 && (
                     <div className="flex justify-between items-center p-4 bg-muted rounded-lg">
                       <div className="space-y-1">
+                        <p className="text-sm font-medium">Total de Barras: <strong>{getExpandedItems().reduce((s, i) => s + i.bar_quantity, 0)}</strong></p>
                         <p className="text-sm font-medium">Peso Total: <strong>{getTotalWeight().toFixed(3)} kg</strong></p>
                         <p className="text-sm font-medium">Índice de Divergência Total: <strong>{getTotalDivergence().toFixed(2)}%</strong></p>
                       </div>
