@@ -380,7 +380,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "user"
-      invoice_status: "enviada" | "em_andamento" | "recebida"
+      invoice_status: "na_pintura" | "em_andamento" | "recebida"
       paint_color:
         | "branca"
         | "preta"
@@ -515,7 +515,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "user"],
-      invoice_status: ["enviada", "em_andamento", "recebida"],
+      invoice_status: ["na_pintura", "em_andamento", "recebida"],
       paint_color: [
         "branca",
         "preta",

@@ -30,7 +30,7 @@ const PAINT_COLORS: { value: PaintColor; label: string }[] = [
 ];
 
 const statusLabels: Record<string, string> = {
-  enviada: 'Enviada',
+  na_pintura: 'Na Pintura',
   em_andamento: 'Em Andamento',
   recebida: 'Recebida',
 };
@@ -153,16 +153,15 @@ export default function Invoices() {
   const applySplit = (index: number) => {
     const item = newItems[index];
     if (!item.isSplit || item.splitParts.length === 0) return;
-    const totalBars = item.splitParts.reduce((s, p) => s + p.bar_quantity, 0);
-    if (totalBars === 0) { toast.error('Preencha as quantidades de barras'); return; }
+    const totalBars = item.bar_quantity;
+    if (totalBars === 0) { toast.error('Preencha a quantidade total de barras'); return; }
+    const splitBarsTotal = item.splitParts.reduce((s, p) => s + p.bar_quantity, 0);
+    if (splitBarsTotal !== totalBars) { toast.error(`Total de barras nos desmembramentos (${splitBarsTotal}) diferente do total (${totalBars})`); return; }
     const updated = [...newItems];
-    // Calculate proportional weight for each part
     updated[index].splitParts = item.splitParts.map(part => ({
       ...part,
       weight: totalBars > 0 ? (part.bar_quantity / totalBars) * item.weight : 0,
     }));
-    // Update total bar_quantity
-    updated[index].bar_quantity = totalBars;
     setNewItems(updated);
     toast.success('Peso distribuído proporcionalmente!');
   };
@@ -170,6 +169,32 @@ export default function Invoices() {
   const updateSplitPart = (itemIndex: number, partIndex: number, field: string, value: any) => {
     const updated = [...newItems];
     (updated[itemIndex].splitParts[partIndex] as any)[field] = value;
+    // Auto-distribute remaining bars when changing bar_quantity
+    if (field === 'bar_quantity') {
+      const totalBars = updated[itemIndex].bar_quantity;
+      const parts = updated[itemIndex].splitParts;
+      const filledBars = parts.reduce((s, p, i) => i <= partIndex ? s + (i === partIndex ? value : p.bar_quantity) : s, 0);
+      // If there's a next part, auto-fill remaining
+      if (partIndex < parts.length - 1) {
+        const remaining = totalBars - filledBars;
+        // Only auto-fill the next part if it's the last unfilled one or distribute to last
+        let usedByOthers = 0;
+        for (let i = 0; i < parts.length; i++) {
+          if (i <= partIndex) continue;
+          if (i < parts.length - 1) usedByOthers += parts[i].bar_quantity;
+        }
+        updated[itemIndex].splitParts[parts.length - 1] = {
+          ...parts[parts.length - 1],
+          bar_quantity: Math.max(0, totalBars - filledBars - usedByOthers + parts[parts.length - 1].bar_quantity),
+        };
+        // Recalculate: set last part to whatever remains
+        const othersBars = updated[itemIndex].splitParts.reduce((s, p, i) => i === parts.length - 1 ? s : s + p.bar_quantity, 0);
+        updated[itemIndex].splitParts[parts.length - 1] = {
+          ...updated[itemIndex].splitParts[parts.length - 1],
+          bar_quantity: Math.max(0, totalBars - othersBars),
+        };
+      }
+    }
     setNewItems(updated);
   };
 
@@ -297,7 +322,7 @@ export default function Invoices() {
 
   const getFilteredCatalogItems = (search: string) => catalogItems.filter(c => c.name.toLowerCase().includes(search.toLowerCase()));
   const getStatusBadge = (status: string) => {
-    const cls = status === 'enviada' ? 'status-enviada' : status === 'em_andamento' ? 'status-andamento' : 'status-recebida';
+    const cls = status === 'na_pintura' ? 'status-na-pintura' : status === 'em_andamento' ? 'status-andamento' : 'status-recebida';
     return <Badge className={cls}>{statusLabels[status]}</Badge>;
   };
   const getSizesForItem = (catalogItemId: string) => catalogItems.find(c => c.id === catalogItemId)?.item_sizes || [];
@@ -440,12 +465,10 @@ export default function Invoices() {
                               <Label className="text-xs">Peso Total (kg)</Label>
                               <Input type="number" step="0.001" value={item.weight || ''} onChange={(e) => updateItem(index, 'weight', Number(e.target.value))} />
                             </div>
-                            {!item.isSplit && (
-                              <div className="space-y-1">
-                                <Label className="text-xs">Qtd Barras</Label>
-                                <Input type="number" value={item.bar_quantity || ''} onChange={(e) => updateItem(index, 'bar_quantity', Number(e.target.value))} />
-                              </div>
-                            )}
+                            <div className="space-y-1">
+                              <Label className="text-xs">Qtd Barras</Label>
+                              <Input type="number" value={item.bar_quantity || ''} onChange={(e) => updateItem(index, 'bar_quantity', Number(e.target.value))} />
+                            </div>
                             <div className="space-y-1">
                               <Label className="text-xs">Peso Teórico (kg/m)</Label>
                               <Input type="number" step="0.0001" value={item.theoretical_weight || ''} onChange={(e) => updateItem(index, 'theoretical_weight', Number(e.target.value))} />
@@ -524,6 +547,7 @@ export default function Invoices() {
                   {newItems.length > 0 && (
                     <div className="flex justify-between items-center p-4 bg-muted rounded-lg">
                       <div className="space-y-1">
+                        <p className="text-sm font-medium">Total de Barras: <strong>{getExpandedItems().reduce((s, i) => s + i.bar_quantity, 0)}</strong></p>
                         <p className="text-sm font-medium">Peso Total: <strong>{getTotalWeight().toFixed(3)} kg</strong></p>
                         <p className="text-sm font-medium">Índice de Divergência Total: <strong>{getTotalDivergence().toFixed(2)}%</strong></p>
                       </div>

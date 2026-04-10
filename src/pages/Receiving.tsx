@@ -45,6 +45,7 @@ export default function Receiving() {
   const [historyDateTo, setHistoryDateTo] = useState('');
   const [historyType, setHistoryType] = useState('');
   const [showHistoryFilters, setShowHistoryFilters] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
 
   const [editingEntry, setEditingEntry] = useState<any>(null);
   const [editPackages, setEditPackages] = useState(0);
@@ -55,7 +56,7 @@ export default function Receiving() {
   useEffect(() => { fetchInvoices(); fetchHistory(); }, []);
 
   const fetchInvoices = async () => {
-    const { data } = await supabase.from('invoices').select('*').in('status', ['enviada', 'em_andamento']).order('invoice_date', { ascending: false });
+    const { data } = await supabase.from('invoices').select('*').in('status', ['na_pintura', 'em_andamento']).order('invoice_date', { ascending: false });
     if (data) setInvoices(data);
   };
 
@@ -121,7 +122,7 @@ export default function Receiving() {
       const updatedItems = allItems.map(i => i.id === updatedItemId ? { ...i, received_quantity: newReceived, pending_quantity: Math.max(0, newPending) } : i);
       const allRecv = updatedItems.every(i => i.pending_quantity <= 0);
       const someRecv = updatedItems.some(i => i.received_quantity > 0);
-      const newStatus = allRecv ? 'recebida' : someRecv ? 'em_andamento' : 'enviada';
+      const newStatus = allRecv ? 'recebida' : someRecv ? 'em_andamento' : 'na_pintura';
       await supabase.from('invoices').update({ status: newStatus as any }).eq('id', invoiceId);
     }
   };
@@ -265,10 +266,13 @@ export default function Receiving() {
               <Button variant="outline" size="sm" onClick={() => setShowHistoryFilters(!showHistoryFilters)}>
                 <Filter className="h-4 w-4 mr-1" /> Filtros {hasHistoryFilters && <Badge variant="secondary" className="ml-1 text-xs">Ativo</Badge>}
               </Button>
+              <Button variant={showHistory ? "default" : "outline"} size="sm" onClick={() => setShowHistory(!showHistory)}>
+                {showHistory ? 'Ocultar Histórico' : 'Visualizar Histórico'}
+              </Button>
             </div>
           </div>
         </CardHeader>
-        {showHistoryFilters && (
+        {showHistoryFilters && showHistory && (
           <CardContent className="pt-0 pb-4">
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div className="space-y-1"><Label className="text-xs">Buscar</Label><Input placeholder="Nota, item, empresa..." value={historySearch} onChange={e => setHistorySearch(e.target.value)} /></div>
@@ -288,37 +292,39 @@ export default function Receiving() {
             </div>
           </CardContent>
         )}
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Data</TableHead><TableHead>Nota Envio</TableHead><TableHead>Nota Retorno</TableHead><TableHead>Item</TableHead><TableHead>Cor</TableHead><TableHead>Tamanho</TableHead><TableHead>Pacotes</TableHead><TableHead>Barras/Pct</TableHead><TableHead>Total</TableHead><TableHead>Tipo</TableHead>
-                  {isAdmin && <TableHead>Ações</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredHistory.length === 0 ? (
-                  <TableRow><TableCell colSpan={11} className="text-center py-8 text-muted-foreground">Nenhum recebimento encontrado</TableCell></TableRow>
-                ) : filteredHistory.map(entry => (
-                  <TableRow key={entry.id}>
-                    <TableCell>{new Date(entry.received_at).toLocaleDateString('pt-BR')}</TableCell>
-                    <TableCell>{entry.invoices?.invoice_number}</TableCell>
-                    <TableCell>{entry.return_invoice_number || '-'}</TableCell>
-                    <TableCell>{entry.invoice_items?.item_name}</TableCell>
-                    <TableCell>{PAINT_COLORS.find(c => c.value === entry.invoice_items?.color)?.label}</TableCell>
-                    <TableCell>{entry.invoice_items?.size_meters ? Number(entry.invoice_items.size_meters).toFixed(3) + ' m' : '-'}</TableCell>
-                    <TableCell>{entry.packages}</TableCell>
-                    <TableCell>{entry.bars_per_package}</TableCell>
-                    <TableCell className="font-bold">{entry.total_bars}</TableCell>
-                    <TableCell>{entry.is_scrap ? <Badge variant="destructive" className="text-xs">Sucata</Badge> : <Badge variant="secondary" className="text-xs">Normal</Badge>}</TableCell>
-                    {isAdmin && (<TableCell><Button variant="ghost" size="icon" onClick={() => handleEditOpen(entry)}><Edit className="h-4 w-4" /></Button></TableCell>)}
+        {showHistory && (
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Data</TableHead><TableHead>Nota Envio</TableHead><TableHead>Nota Retorno</TableHead><TableHead>Item</TableHead><TableHead>Cor</TableHead><TableHead>Tamanho</TableHead><TableHead>Pacotes</TableHead><TableHead>Barras/Pct</TableHead><TableHead>Total</TableHead><TableHead>Tipo</TableHead>
+                    {isAdmin && <TableHead>Ações</TableHead>}
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
+                </TableHeader>
+                <TableBody>
+                  {filteredHistory.length === 0 ? (
+                    <TableRow><TableCell colSpan={11} className="text-center py-8 text-muted-foreground">Nenhum recebimento encontrado</TableCell></TableRow>
+                  ) : filteredHistory.map(entry => (
+                    <TableRow key={entry.id}>
+                      <TableCell>{new Date(entry.received_at).toLocaleDateString('pt-BR')}</TableCell>
+                      <TableCell>{entry.invoices?.invoice_number}</TableCell>
+                      <TableCell>{entry.return_invoice_number || '-'}</TableCell>
+                      <TableCell>{entry.invoice_items?.item_name}</TableCell>
+                      <TableCell>{PAINT_COLORS.find(c => c.value === entry.invoice_items?.color)?.label}</TableCell>
+                      <TableCell>{entry.invoice_items?.size_meters ? Number(entry.invoice_items.size_meters).toFixed(3) + ' m' : '-'}</TableCell>
+                      <TableCell>{entry.packages}</TableCell>
+                      <TableCell>{entry.bars_per_package}</TableCell>
+                      <TableCell className="font-bold">{entry.total_bars}</TableCell>
+                      <TableCell>{entry.is_scrap ? <Badge variant="destructive" className="text-xs">Sucata</Badge> : <Badge variant="secondary" className="text-xs">Normal</Badge>}</TableCell>
+                      {isAdmin && (<TableCell><Button variant="ghost" size="icon" onClick={() => handleEditOpen(entry)}><Edit className="h-4 w-4" /></Button></TableCell>)}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        )}
       </Card>
 
       <Dialog open={!!editingEntry} onOpenChange={(open) => !open && setEditingEntry(null)}>
