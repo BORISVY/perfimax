@@ -92,7 +92,7 @@ export default function DashboardPage() {
 
   // KPIs
   const totalInvoices = filteredInvoices.length;
-  const enviadasCount = filteredInvoices.filter(i => i.status === 'enviada').length;
+  const naPinturaCount = filteredInvoices.filter(i => i.status === 'na_pintura').length;
   const andamentoCount = filteredInvoices.filter(i => i.status === 'em_andamento').length;
   const recebidasCount = filteredInvoices.filter(i => i.status === 'recebida').length;
   const totalWeight = filteredInvoices.reduce((s, i) => s + Number(i.total_weight), 0);
@@ -134,7 +134,7 @@ export default function DashboardPage() {
   const companyChartData = Object.entries(weightByCompany).map(([name, value]) => ({ name, value: Number(value.toFixed(2)) }));
 
   const statusData = [
-    { name: 'Enviadas', value: enviadasCount, color: 'hsl(215, 80%, 48%)' },
+    { name: 'Na Pintura', value: naPinturaCount, color: 'hsl(215, 80%, 48%)' },
     { name: 'Em Andamento', value: andamentoCount, color: 'hsl(38, 92%, 50%)' },
     { name: 'Recebidas', value: recebidasCount, color: 'hsl(142, 71%, 45%)' },
   ].filter(d => d.value > 0);
@@ -236,7 +236,7 @@ export default function DashboardPage() {
                   <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__all">Todos</SelectItem>
-                    <SelectItem value="enviada">Enviada</SelectItem>
+                    <SelectItem value="na_pintura">Na Pintura</SelectItem>
                     <SelectItem value="em_andamento">Em Andamento</SelectItem>
                     <SelectItem value="recebida">Recebida</SelectItem>
                   </SelectContent>
@@ -258,9 +258,9 @@ export default function DashboardPage() {
         </Card>
         <Card>
           <CardContent className="p-4 text-center">
-            <Clock className="h-6 w-6 mx-auto mb-2 text-status-enviada" />
-            <p className="text-2xl font-bold">{enviadasCount}</p>
-            <p className="text-xs text-muted-foreground">Enviadas</p>
+            <Clock className="h-6 w-6 mx-auto mb-2 text-status-na-pintura" />
+            <p className="text-2xl font-bold">{naPinturaCount}</p>
+            <p className="text-xs text-muted-foreground">Na Pintura</p>
           </CardContent>
         </Card>
         <Card>

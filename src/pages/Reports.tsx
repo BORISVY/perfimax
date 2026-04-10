@@ -150,7 +150,7 @@ export default function Reports() {
                 {reportType === 'invoices' && (
                   <>
                     <h2>Notas Fiscais</h2>
-                    <div className="summary"><strong>Resumo:</strong> {filteredInvoices.length} notas | Peso total: {totalWeight.toFixed(2)} kg | Enviadas: {filteredInvoices.filter(i => i.status === 'enviada').length} | Em Andamento: {filteredInvoices.filter(i => i.status === 'em_andamento').length} | Recebidas: {filteredInvoices.filter(i => i.status === 'recebida').length}</div>
+                    <div className="summary"><strong>Resumo:</strong> {filteredInvoices.length} notas | Peso total: {totalWeight.toFixed(2)} kg | Na Pintura: {filteredInvoices.filter(i => i.status === 'na_pintura').length} | Em Andamento: {filteredInvoices.filter(i => i.status === 'em_andamento').length} | Recebidas: {filteredInvoices.filter(i => i.status === 'recebida').length}</div>
                     <table><thead><tr><th>Nº</th><th>Data Nota</th><th>Data Remessa</th><th>Empresa</th><th>Pintura</th><th>Peso (kg)</th><th>Divergência</th><th>Status</th></tr></thead><tbody>
                       {filteredInvoices.map(inv => (<tr key={inv.id}><td>{inv.invoice_number}</td><td>{formatDateBR(inv.invoice_date)}</td><td>{new Date(inv.shipment_date).toLocaleDateString('pt-BR')}</td><td>{inv.company}</td><td>{inv.painting_company}</td><td className="text-right">{Number(inv.total_weight).toFixed(2)}</td><td className="text-right">{Number(inv.total_divergence_index).toFixed(2)}%</td><td>{statusLabels[inv.status]}</td></tr>))}
                     </tbody></table>
