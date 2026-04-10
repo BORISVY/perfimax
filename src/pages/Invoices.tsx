@@ -153,16 +153,15 @@ export default function Invoices() {
   const applySplit = (index: number) => {
     const item = newItems[index];
     if (!item.isSplit || item.splitParts.length === 0) return;
-    const totalBars = item.splitParts.reduce((s, p) => s + p.bar_quantity, 0);
-    if (totalBars === 0) { toast.error('Preencha as quantidades de barras'); return; }
+    const totalBars = item.bar_quantity;
+    if (totalBars === 0) { toast.error('Preencha a quantidade total de barras'); return; }
+    const splitBarsTotal = item.splitParts.reduce((s, p) => s + p.bar_quantity, 0);
+    if (splitBarsTotal !== totalBars) { toast.error(`Total de barras nos desmembramentos (${splitBarsTotal}) diferente do total (${totalBars})`); return; }
     const updated = [...newItems];
-    // Calculate proportional weight for each part
     updated[index].splitParts = item.splitParts.map(part => ({
       ...part,
       weight: totalBars > 0 ? (part.bar_quantity / totalBars) * item.weight : 0,
     }));
-    // Update total bar_quantity
-    updated[index].bar_quantity = totalBars;
     setNewItems(updated);
     toast.success('Peso distribuído proporcionalmente!');
   };
@@ -170,6 +169,32 @@ export default function Invoices() {
   const updateSplitPart = (itemIndex: number, partIndex: number, field: string, value: any) => {
     const updated = [...newItems];
     (updated[itemIndex].splitParts[partIndex] as any)[field] = value;
+    // Auto-distribute remaining bars when changing bar_quantity
+    if (field === 'bar_quantity') {
+      const totalBars = updated[itemIndex].bar_quantity;
+      const parts = updated[itemIndex].splitParts;
+      const filledBars = parts.reduce((s, p, i) => i <= partIndex ? s + (i === partIndex ? value : p.bar_quantity) : s, 0);
+      // If there's a next part, auto-fill remaining
+      if (partIndex < parts.length - 1) {
+        const remaining = totalBars - filledBars;
+        // Only auto-fill the next part if it's the last unfilled one or distribute to last
+        let usedByOthers = 0;
+        for (let i = 0; i < parts.length; i++) {
+          if (i <= partIndex) continue;
+          if (i < parts.length - 1) usedByOthers += parts[i].bar_quantity;
+        }
+        updated[itemIndex].splitParts[parts.length - 1] = {
+          ...parts[parts.length - 1],
+          bar_quantity: Math.max(0, totalBars - filledBars - usedByOthers + parts[parts.length - 1].bar_quantity),
+        };
+        // Recalculate: set last part to whatever remains
+        const othersBars = updated[itemIndex].splitParts.reduce((s, p, i) => i === parts.length - 1 ? s : s + p.bar_quantity, 0);
+        updated[itemIndex].splitParts[parts.length - 1] = {
+          ...updated[itemIndex].splitParts[parts.length - 1],
+          bar_quantity: Math.max(0, totalBars - othersBars),
+        };
+      }
+    }
     setNewItems(updated);
   };
 
