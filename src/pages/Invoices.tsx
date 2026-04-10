@@ -465,12 +465,10 @@ export default function Invoices() {
                               <Label className="text-xs">Peso Total (kg)</Label>
                               <Input type="number" step="0.001" value={item.weight || ''} onChange={(e) => updateItem(index, 'weight', Number(e.target.value))} />
                             </div>
-                            {!item.isSplit && (
-                              <div className="space-y-1">
-                                <Label className="text-xs">Qtd Barras</Label>
-                                <Input type="number" value={item.bar_quantity || ''} onChange={(e) => updateItem(index, 'bar_quantity', Number(e.target.value))} />
-                              </div>
-                            )}
+                            <div className="space-y-1">
+                              <Label className="text-xs">Qtd Barras</Label>
+                              <Input type="number" value={item.bar_quantity || ''} onChange={(e) => updateItem(index, 'bar_quantity', Number(e.target.value))} />
+                            </div>
                             <div className="space-y-1">
                               <Label className="text-xs">Peso Teórico (kg/m)</Label>
                               <Input type="number" step="0.0001" value={item.theoretical_weight || ''} onChange={(e) => updateItem(index, 'theoretical_weight', Number(e.target.value))} />
