@@ -42,6 +42,9 @@ interface SplitPart {
 }
 
 interface NewItem {
+  existing_id?: string;
+  received_quantity?: number;
+  pending_quantity?: number;
   catalog_item_id: string;
   item_name: string;
   color: PaintColor;
