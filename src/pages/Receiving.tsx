@@ -162,6 +162,26 @@ export default function Receiving() {
     }
   };
 
+  const handleDeleteEntry = async (entry: any) => {
+    if (!confirm(`Excluir este lançamento de ${entry.total_bars} barras? A quantidade voltará para o pendente da nota.`)) return;
+    try {
+      const { data: item } = await supabase.from('invoice_items').select('*').eq('id', entry.invoice_item_id).single();
+      await supabase.from('receiving_entries').delete().eq('id', entry.id);
+      if (item) {
+        const newReceived = Math.max(0, (item.received_quantity || 0) - entry.total_bars);
+        const newPending = Math.max(0, item.bar_quantity - newReceived);
+        await supabase.from('invoice_items').update({ received_quantity: newReceived, pending_quantity: newPending }).eq('id', item.id);
+        await updateInvoiceStatus(entry.invoice_id, item.id, newReceived, newPending);
+      }
+      toast.success('Lançamento excluído. Quantidade devolvida ao pendente.');
+      logActivity({ action: 'Excluiu', screen: 'Recebimentos', details: `Lançamento excluído - NF ${entry.invoices?.invoice_number}, Item: ${entry.invoice_items?.item_name}, ${entry.total_bars} barras`, referenceId: entry.id });
+      fetchHistory();
+      fetchInvoices();
+    } catch (err: any) {
+      toast.error(err.message || 'Erro ao excluir');
+    }
+  };
+
   const filteredInvoices = invoices.filter(inv => {
     if (filters.search && !inv.invoice_number.toLowerCase().includes(filters.search.toLowerCase()) && !inv.company.toLowerCase().includes(filters.search.toLowerCase())) return false;
     if (filters.painting_company && !inv.painting_company.toLowerCase().includes(filters.painting_company.toLowerCase())) return false;
