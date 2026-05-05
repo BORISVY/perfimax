@@ -76,10 +76,13 @@ export default function Invoices() {
 
   const [form, setForm] = useState({
     invoice_number: '',
+    shipment_invoice_number: '',
     invoice_date: new Date().toISOString().split('T')[0],
     company: '',
     painting_company: '',
   });
+
+  const [itemFilter, setItemFilter] = useState('');
 
   const [newItems, setNewItems] = useState<NewItem[]>([]);
   const [itemSearches, setItemSearches] = useState<Record<number, string>>({});
