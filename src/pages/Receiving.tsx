@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import { Package, Edit, AlertTriangle, Lock, Unlock, Filter, X } from 'lucide-react';
+import { Package, Edit, Trash2, AlertTriangle, Lock, Unlock, Filter, X } from 'lucide-react';
 import { logActivity } from '@/lib/activityLogger';
 import type { Database } from '@/integrations/supabase/types';
 
