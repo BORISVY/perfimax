@@ -443,6 +443,10 @@ export default function Invoices() {
                       <Input value={form.invoice_number} onChange={(e) => setForm({ ...form, invoice_number: e.target.value })} placeholder="Ex: 12345" />
                     </div>
                     <div className="space-y-2">
+                      <Label>Nº NF de Remessa <span className="text-xs text-muted-foreground">(opcional)</span></Label>
+                      <Input value={form.shipment_invoice_number} onChange={(e) => setForm({ ...form, shipment_invoice_number: e.target.value })} placeholder="Ex: 67890" />
+                    </div>
+                    <div className="space-y-2">
                       <Label>Data da Nota</Label>
                       <Input type="date" value={form.invoice_date} onChange={(e) => setForm({ ...form, invoice_date: e.target.value })} />
                     </div>
