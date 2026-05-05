@@ -698,16 +698,17 @@ export default function Invoices() {
       </Card>
 
       {/* View Invoice Dialog */}
-      <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
+      <Dialog open={isViewOpen} onOpenChange={(open) => { setIsViewOpen(open); if (!open) setItemFilter(''); }}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Nota Fiscal #{selectedInvoice?.invoice_number}</DialogTitle>
           </DialogHeader>
           {selectedInvoice && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
                 <div><p className="text-xs text-muted-foreground">Data da Nota</p><p className="font-medium">{formatDateBR(selectedInvoice.invoice_date)}</p></div>
                 <div><p className="text-xs text-muted-foreground">Data da Remessa</p><p className="font-medium">{new Date(selectedInvoice.shipment_date).toLocaleDateString('pt-BR')}</p></div>
+                <div><p className="text-xs text-muted-foreground">NF Remessa</p><p className="font-medium">{(selectedInvoice as any).shipment_invoice_number || '-'}</p></div>
                 <div><p className="text-xs text-muted-foreground">Empresa</p><p className="font-medium">{selectedInvoice.company}</p></div>
                 <div><p className="text-xs text-muted-foreground">Pintura</p><p className="font-medium">{selectedInvoice.painting_company}</p></div>
                 <div><p className="text-xs text-muted-foreground">Status</p>{getStatusBadge(selectedInvoice.status)}</div>
@@ -716,6 +717,10 @@ export default function Invoices() {
                 <div className="p-3 bg-muted rounded-lg"><p className="text-xs text-muted-foreground">Peso Total</p><p className="text-lg font-bold">{Number(selectedInvoice.total_weight).toFixed(3)} kg</p></div>
                 <div className="p-3 bg-muted rounded-lg"><p className="text-xs text-muted-foreground">Divergência Total</p><p className="text-lg font-bold">{Number(selectedInvoice.total_divergence_index).toFixed(2)}%</p></div>
               </div>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input placeholder="Filtrar itens por perfil ou cor..." value={itemFilter} onChange={e => setItemFilter(e.target.value)} className="pl-9" />
+              </div>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -723,7 +728,12 @@ export default function Invoices() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {invoiceItems.map(item => (
+                  {invoiceItems.filter(item => {
+                    if (!itemFilter) return true;
+                    const f = itemFilter.toLowerCase();
+                    const colorLabel = PAINT_COLORS.find(c => c.value === item.color)?.label || '';
+                    return item.item_name.toLowerCase().includes(f) || colorLabel.toLowerCase().includes(f);
+                  }).map(item => (
                     <TableRow key={item.id}>
                       <TableCell className="font-medium">{item.item_name}</TableCell>
                       <TableCell>{PAINT_COLORS.find(c => c.value === item.color)?.label}</TableCell>
