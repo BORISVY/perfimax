@@ -240,25 +240,98 @@ export default function Invoices() {
     return total / expanded.length;
   };
 
+  const isItemValid = (item: NewItem) => {
+    if (!item.catalog_item_id || !item.item_name) return false;
+    if (item.size_meters <= 0 || item.weight <= 0 || item.bar_quantity <= 0 || item.theoretical_weight <= 0) return false;
+    if (item.isSplit) {
+      const valid = item.splitParts.filter(p => p.bar_quantity > 0);
+      if (valid.length === 0) return false;
+      const total = valid.reduce((s, p) => s + p.bar_quantity, 0);
+      if (total !== item.bar_quantity) return false;
+    }
+    return true;
+  };
+
   const handleSaveInvoice = async () => {
     if (!user) return;
-    const expanded = getExpandedItems();
-    if (expanded.length === 0) { toast.error('Adicione pelo menos um item à nota.'); return; }
+    // Filter out empty/incomplete items so they don't break the save
+    const validNewItems = newItems.filter(isItemValid);
+    if (validNewItems.length === 0) { toast.error('Adicione pelo menos um item válido à nota.'); return; }
 
-    const totalWeight = getTotalWeight();
-    const totalDivergence = getTotalDivergence();
+    // Build expanded items only from valid ones
+    const expanded: any[] = [];
+    for (const item of validNewItems) {
+      if (item.isSplit && item.splitParts.length > 0) {
+        const partsValid = item.splitParts.filter(p => p.bar_quantity > 0);
+        // Auto-distribute weight if not yet computed
+        const totalBars = item.bar_quantity;
+        for (const part of partsValid) {
+          const weight = part.weight > 0 ? part.weight : (totalBars > 0 ? (part.bar_quantity / totalBars) * item.weight : 0);
+          expanded.push({
+            existing_id: undefined,
+            catalog_item_id: item.catalog_item_id, item_name: item.item_name, color: part.color,
+            size_meters: item.size_meters, weight, bar_quantity: part.bar_quantity, theoretical_weight: item.theoretical_weight,
+          });
+        }
+      } else {
+        expanded.push({
+          existing_id: item.existing_id,
+          received_quantity: item.received_quantity ?? 0,
+          catalog_item_id: item.catalog_item_id, item_name: item.item_name, color: item.color,
+          size_meters: item.size_meters, weight: item.weight, bar_quantity: item.bar_quantity, theoretical_weight: item.theoretical_weight,
+        });
+      }
+    }
+
+    const totalWeight = expanded.reduce((s, i) => s + Number(i.weight), 0);
+    const validForDiv = expanded.filter(i => i.weight > 0 && i.size_meters > 0 && i.bar_quantity > 0 && i.theoretical_weight > 0);
+    const totalDivergence = validForDiv.length === 0 ? 0 : validForDiv.reduce((sum, item) => sum + calcDivergenceIndex(item.weight, item.size_meters, item.bar_quantity, item.theoretical_weight).divergenceIndex, 0) / validForDiv.length;
 
     try {
       if (editingInvoice) {
         await supabase.from('invoices').update({
           ...form, total_weight: totalWeight, total_divergence_index: totalDivergence,
         }).eq('id', editingInvoice.id);
-        await supabase.from('invoice_items').delete().eq('invoice_id', editingInvoice.id);
-        const items = expanded.map(item => {
+
+        // Preserve existing items (and their receiving entries) - only update/insert/delete as needed
+        const { data: existingItems } = await supabase.from('invoice_items').select('*').eq('invoice_id', editingInvoice.id);
+        const existingMap = new Map((existingItems || []).map(i => [i.id, i]));
+        const keepIds = new Set<string>();
+
+        for (const item of expanded) {
           const { theoreticalTotalWeight, divergenceIndex } = calcDivergenceIndex(item.weight, item.size_meters, item.bar_quantity, item.theoretical_weight);
-          return { invoice_id: editingInvoice.id, catalog_item_id: item.catalog_item_id, item_name: item.item_name, color: item.color, size_meters: item.size_meters, weight: item.weight, bar_quantity: item.bar_quantity, theoretical_weight: item.theoretical_weight, theoretical_total_weight: theoreticalTotalWeight, divergence_index: divergenceIndex, pending_quantity: item.bar_quantity, received_quantity: 0 };
-        });
-        await supabase.from('invoice_items').insert(items);
+          if (item.existing_id && existingMap.has(item.existing_id)) {
+            const ex = existingMap.get(item.existing_id)!;
+            const received = ex.received_quantity || 0;
+            const newPending = Math.max(0, item.bar_quantity - received);
+            await supabase.from('invoice_items').update({
+              catalog_item_id: item.catalog_item_id, item_name: item.item_name, color: item.color,
+              size_meters: item.size_meters, weight: item.weight, bar_quantity: item.bar_quantity,
+              theoretical_weight: item.theoretical_weight, theoretical_total_weight: theoreticalTotalWeight,
+              divergence_index: divergenceIndex, pending_quantity: newPending,
+            }).eq('id', item.existing_id);
+            keepIds.add(item.existing_id);
+          } else {
+            await supabase.from('invoice_items').insert({
+              invoice_id: editingInvoice.id, catalog_item_id: item.catalog_item_id, item_name: item.item_name,
+              color: item.color, size_meters: item.size_meters, weight: item.weight, bar_quantity: item.bar_quantity,
+              theoretical_weight: item.theoretical_weight, theoretical_total_weight: theoreticalTotalWeight,
+              divergence_index: divergenceIndex, pending_quantity: item.bar_quantity, received_quantity: 0,
+            });
+          }
+        }
+
+        // Delete items removed by user, but only if they have no receivings
+        for (const ex of (existingItems || [])) {
+          if (keepIds.has(ex.id)) continue;
+          const { count } = await supabase.from('receiving_entries').select('*', { count: 'exact', head: true }).eq('invoice_item_id', ex.id);
+          if ((count || 0) === 0) {
+            await supabase.from('invoice_items').delete().eq('id', ex.id);
+          } else {
+            toast.warning(`Item "${ex.item_name}" tem recebimentos e não foi removido.`);
+          }
+        }
+
         toast.success('Nota atualizada com sucesso!');
         logActivity({ action: 'Editou', screen: 'Notas Fiscais', details: `Nota ${form.invoice_number} editada - Empresa: ${form.company}, Pintura: ${form.painting_company}`, referenceId: editingInvoice.id });
       } else {
@@ -282,7 +355,7 @@ export default function Invoices() {
   };
 
   const resetForm = () => {
-    setForm({ invoice_number: '', invoice_date: new Date().toISOString().split('T')[0], company: '', painting_company: '' });
+    setForm({ invoice_number: '', shipment_invoice_number: '', invoice_date: new Date().toISOString().split('T')[0], company: '', painting_company: '' });
     setNewItems([]);
     setIsCreateOpen(false);
     setEditingInvoice(null);
@@ -292,10 +365,13 @@ export default function Invoices() {
 
   const handleEdit = async (invoice: Invoice) => {
     setEditingInvoice(invoice);
-    setForm({ invoice_number: invoice.invoice_number, invoice_date: invoice.invoice_date, company: invoice.company, painting_company: invoice.painting_company });
+    setForm({ invoice_number: invoice.invoice_number, shipment_invoice_number: (invoice as any).shipment_invoice_number || '', invoice_date: invoice.invoice_date, company: invoice.company, painting_company: invoice.painting_company });
     const { data } = await supabase.from('invoice_items').select('*').eq('invoice_id', invoice.id);
     if (data) {
       setNewItems(data.map(d => ({
+        existing_id: d.id,
+        received_quantity: d.received_quantity,
+        pending_quantity: d.pending_quantity,
         catalog_item_id: d.catalog_item_id, item_name: d.item_name, color: d.color,
         size_meters: Number(d.size_meters), weight: Number(d.weight), bar_quantity: d.bar_quantity, theoretical_weight: Number(d.theoretical_weight),
         isSplit: false, splitParts: [], splitCount: 2,
