@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import { Package, Edit, AlertTriangle, Lock, Unlock, Filter, X } from 'lucide-react';
+import { Package, Edit, Trash2, AlertTriangle, Lock, Unlock, Filter, X } from 'lucide-react';
 import { logActivity } from '@/lib/activityLogger';
 import type { Database } from '@/integrations/supabase/types';
 
@@ -159,6 +159,26 @@ export default function Receiving() {
       fetchInvoices();
     } catch (err: any) {
       toast.error(err.message || 'Erro ao atualizar');
+    }
+  };
+
+  const handleDeleteEntry = async (entry: any) => {
+    if (!confirm(`Excluir este lançamento de ${entry.total_bars} barras? A quantidade voltará para o pendente da nota.`)) return;
+    try {
+      const { data: item } = await supabase.from('invoice_items').select('*').eq('id', entry.invoice_item_id).single();
+      await supabase.from('receiving_entries').delete().eq('id', entry.id);
+      if (item) {
+        const newReceived = Math.max(0, (item.received_quantity || 0) - entry.total_bars);
+        const newPending = Math.max(0, item.bar_quantity - newReceived);
+        await supabase.from('invoice_items').update({ received_quantity: newReceived, pending_quantity: newPending }).eq('id', item.id);
+        await updateInvoiceStatus(entry.invoice_id, item.id, newReceived, newPending);
+      }
+      toast.success('Lançamento excluído. Quantidade devolvida ao pendente.');
+      logActivity({ action: 'Excluiu', screen: 'Recebimentos', details: `Lançamento excluído - NF ${entry.invoices?.invoice_number}, Item: ${entry.invoice_items?.item_name}, ${entry.total_bars} barras`, referenceId: entry.id });
+      fetchHistory();
+      fetchInvoices();
+    } catch (err: any) {
+      toast.error(err.message || 'Erro ao excluir');
     }
   };
 
@@ -317,7 +337,7 @@ export default function Receiving() {
                       <TableCell>{entry.bars_per_package}</TableCell>
                       <TableCell className="font-bold">{entry.total_bars}</TableCell>
                       <TableCell>{entry.is_scrap ? <Badge variant="destructive" className="text-xs">Sucata</Badge> : <Badge variant="secondary" className="text-xs">Normal</Badge>}</TableCell>
-                      {isAdmin && (<TableCell><Button variant="ghost" size="icon" onClick={() => handleEditOpen(entry)}><Edit className="h-4 w-4" /></Button></TableCell>)}
+                      {isAdmin && (<TableCell><div className="flex gap-1"><Button variant="ghost" size="icon" onClick={() => handleEditOpen(entry)}><Edit className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => handleDeleteEntry(entry)} className="text-destructive"><Trash2 className="h-4 w-4" /></Button></div></TableCell>)}
                     </TableRow>
                   ))}
                 </TableBody>

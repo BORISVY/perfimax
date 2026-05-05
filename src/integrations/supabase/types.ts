@@ -129,6 +129,7 @@ export type Database = {
           invoice_number: string
           painting_company: string
           shipment_date: string
+          shipment_invoice_number: string
           status: Database["public"]["Enums"]["invoice_status"]
           total_divergence_index: number
           total_weight: number
@@ -143,6 +144,7 @@ export type Database = {
           invoice_number: string
           painting_company: string
           shipment_date?: string
+          shipment_invoice_number?: string
           status?: Database["public"]["Enums"]["invoice_status"]
           total_divergence_index?: number
           total_weight?: number
@@ -157,6 +159,7 @@ export type Database = {
           invoice_number?: string
           painting_company?: string
           shipment_date?: string
+          shipment_invoice_number?: string
           status?: Database["public"]["Enums"]["invoice_status"]
           total_divergence_index?: number
           total_weight?: number

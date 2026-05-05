@@ -347,7 +347,7 @@ export default function DashboardPage() {
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={paintingChartData}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" fontSize={12} />
+                  <XAxis dataKey="name" fontSize={11} angle={-90} textAnchor="end" interval={0} height={100} />
                   <YAxis fontSize={12} />
                   <Tooltip />
                   <Bar dataKey="value" fill="hsl(215, 80%, 48%)" radius={[4, 4, 0, 0]} />
@@ -364,7 +364,7 @@ export default function DashboardPage() {
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={companyChartData}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" fontSize={12} />
+                  <XAxis dataKey="name" fontSize={11} angle={-90} textAnchor="end" interval={0} height={100} />
                   <YAxis fontSize={12} />
                   <Tooltip />
                   <Bar dataKey="value" fill="hsl(38, 92%, 50%)" radius={[4, 4, 0, 0]} />
@@ -381,7 +381,7 @@ export default function DashboardPage() {
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={receivedTimeData}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" fontSize={10} />
+                  <XAxis dataKey="date" fontSize={10} angle={-90} textAnchor="end" interval={0} height={80} />
                   <YAxis fontSize={12} />
                   <Tooltip />
                   <Bar dataKey="received" name="Recebidas" fill="hsl(142, 71%, 45%)" radius={[4, 4, 0, 0]} />
@@ -399,7 +399,7 @@ export default function DashboardPage() {
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={scrapProfileData}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" fontSize={12} />
+                  <XAxis dataKey="name" fontSize={11} angle={-90} textAnchor="end" interval={0} height={100} />
                   <YAxis fontSize={12} />
                   <Tooltip />
                   <Bar dataKey="value" name="Barras Sucateadas" fill="hsl(0, 72%, 51%)" radius={[4, 4, 0, 0]} />
@@ -416,7 +416,7 @@ export default function DashboardPage() {
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={scrapSalesChartData}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" fontSize={12} />
+                  <XAxis dataKey="month" fontSize={11} angle={-90} textAnchor="end" interval={0} height={70} />
                   <YAxis yAxisId="kg" fontSize={12} orientation="left" />
                   <YAxis yAxisId="valor" fontSize={12} orientation="right" />
                   <Tooltip formatter={(value: number, name: string) => [name === 'valor' ? `R$ ${value.toFixed(2)}` : `${value} kg`, name === 'valor' ? 'Valor (R$)' : 'Peso (kg)']} />

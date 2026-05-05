@@ -1,0 +1,1 @@
+ALTER TABLE public.invoices ADD COLUMN IF NOT EXISTS shipment_invoice_number text NOT NULL DEFAULT '';
