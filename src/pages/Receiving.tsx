@@ -337,7 +337,7 @@ export default function Receiving() {
                       <TableCell>{entry.bars_per_package}</TableCell>
                       <TableCell className="font-bold">{entry.total_bars}</TableCell>
                       <TableCell>{entry.is_scrap ? <Badge variant="destructive" className="text-xs">Sucata</Badge> : <Badge variant="secondary" className="text-xs">Normal</Badge>}</TableCell>
-                      {isAdmin && (<TableCell><Button variant="ghost" size="icon" onClick={() => handleEditOpen(entry)}><Edit className="h-4 w-4" /></Button></TableCell>)}
+                      {isAdmin && (<TableCell><div className="flex gap-1"><Button variant="ghost" size="icon" onClick={() => handleEditOpen(entry)}><Edit className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => handleDeleteEntry(entry)} className="text-destructive"><Trash2 className="h-4 w-4" /></Button></div></TableCell>)}
                     </TableRow>
                   ))}
                 </TableBody>
