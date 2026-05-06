@@ -176,6 +176,7 @@ export default function Reports() {
                     <h2>Recebimentos</h2>
                     <table><thead><tr><th>Data</th><th>Nota</th><th>Item</th><th>Cor</th><th>Pacotes</th><th>Barras/Pct</th><th>Total</th><th>Tipo</th></tr></thead><tbody>
                       {filteredReceiving.map(e => (<tr key={e.id}><td>{formatDateBR(e.received_at)}</td><td>{e.invoices?.invoice_number}</td><td>{e.invoice_items?.item_name}</td><td>{PAINT_COLORS[e.invoice_items?.color] || e.invoice_items?.color}</td><td>{e.packages}</td><td>{e.bars_per_package}</td><td>{e.total_bars}</td><td>{e.is_scrap ? 'Sucata' : 'Normal'}</td></tr>))}
+                      <tr><td colSpan={6} className="text-right"><strong>TOTAL</strong></td><td><strong>{filteredReceiving.reduce((s,e)=>s+(e.total_bars||0),0)}</strong></td><td></td></tr>
                     </tbody></table>
                   </>
                 )}
