@@ -197,6 +197,7 @@ export default function Reports() {
                     <div className="summary"><strong>Total no período:</strong> {totalWeight.toFixed(2)} kg em {filteredInvoices.length} notas</div>
                     <table><thead><tr><th>Mês</th><th>Notas</th><th>Peso (kg)</th></tr></thead><tbody>
                       {(() => { const byMonth: Record<string, { count: number; weight: number }> = {}; filteredInvoices.forEach(inv => { const m = inv.invoice_date.substring(0, 7); if (!byMonth[m]) byMonth[m] = { count: 0, weight: 0 }; byMonth[m].count++; byMonth[m].weight += Number(inv.total_weight); }); return Object.entries(byMonth).sort().map(([m, d]) => <tr key={m}><td>{m.split('-').reverse().join('/')}</td><td>{d.count}</td><td className="text-right">{d.weight.toFixed(2)}</td></tr>); })()}
+                      <tr><td className="text-right"><strong>TOTAL</strong></td><td><strong>{filteredInvoices.length}</strong></td><td className="text-right"><strong>{totalWeight.toFixed(2)}</strong></td></tr>
                     </tbody></table>
                   </>
                 )}
