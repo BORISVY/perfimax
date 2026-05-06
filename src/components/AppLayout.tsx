@@ -15,6 +15,7 @@ const navItems = [
   { path: '/cadastro', label: 'Cadastro de Itens', icon: Settings, adminOnly: true },
   { path: '/estoque', label: 'Resumo de Itens', icon: Package },
   { path: '/sucata', label: 'Venda de Sucata', icon: Recycle },
+  { path: '/conferencia', label: 'Gerar Conferência', icon: ClipboardCheck },
   { path: '/dashboard', label: 'Dashboard', icon: BarChart3 },
   { path: '/relatorios', label: 'Relatórios', icon: Download },
   { path: '/importacao', label: 'Importar / Exportar', icon: FileSpreadsheet },
