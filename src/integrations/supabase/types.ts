@@ -50,6 +50,121 @@ export type Database = {
         }
         Relationships: []
       }
+      conference_items: {
+        Row: {
+          catalog_item_id: string | null
+          color: string
+          created_at: string
+          id: string
+          item_name: string
+          packages_data: Json
+          pallet_id: string
+          size_meters: number
+          total_bars: number
+        }
+        Insert: {
+          catalog_item_id?: string | null
+          color: string
+          created_at?: string
+          id?: string
+          item_name: string
+          packages_data?: Json
+          pallet_id: string
+          size_meters: number
+          total_bars?: number
+        }
+        Update: {
+          catalog_item_id?: string | null
+          color?: string
+          created_at?: string
+          id?: string
+          item_name?: string
+          packages_data?: Json
+          pallet_id?: string
+          size_meters?: number
+          total_bars?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conference_items_pallet_id_fkey"
+            columns: ["pallet_id"]
+            isOneToOne: false
+            referencedRelation: "conference_pallets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conference_pallets: {
+        Row: {
+          conference_id: string
+          created_at: string
+          id: string
+          name: string
+          position: number
+        }
+        Insert: {
+          conference_id: string
+          created_at?: string
+          id?: string
+          name: string
+          position?: number
+        }
+        Update: {
+          conference_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conference_pallets_conference_id_fkey"
+            columns: ["conference_id"]
+            isOneToOne: false
+            referencedRelation: "conferences"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conferences: {
+        Row: {
+          color_count: number
+          conference_date: string
+          conferente: string
+          created_at: string
+          created_by: string
+          id: string
+          painting_company: string
+          pallet_count: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          color_count?: number
+          conference_date?: string
+          conferente: string
+          created_at?: string
+          created_by: string
+          id?: string
+          painting_company: string
+          pallet_count?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          color_count?: number
+          conference_date?: string
+          conferente?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          painting_company?: string
+          pallet_count?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       invoice_items: {
         Row: {
           bar_quantity: number
