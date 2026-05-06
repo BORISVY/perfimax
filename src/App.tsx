@@ -16,6 +16,7 @@ import UsersManagement from "./pages/UsersManagement";
 import ReceivingTracker from "./pages/ReceivingTracker";
 import ScrapSales from "./pages/ScrapSales";
 import ImportExport from "./pages/ImportExport";
+import Conferences from "./pages/Conferences";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -43,6 +44,7 @@ function AppRoutes() {
       <Route path="/relatorios" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
       <Route path="/cadastro" element={<ProtectedRoute><ItemsCatalog /></ProtectedRoute>} />
       <Route path="/sucata" element={<ProtectedRoute><ScrapSales /></ProtectedRoute>} />
+      <Route path="/conferencia" element={<ProtectedRoute><Conferences /></ProtectedRoute>} />
       <Route path="/importacao" element={<ProtectedRoute><ImportExport /></ProtectedRoute>} />
       <Route path="/usuarios" element={<ProtectedRoute><UsersManagement /></ProtectedRoute>} />
       <Route path="*" element={<NotFound />} />

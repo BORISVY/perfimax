@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import {
   FileText, Package, BarChart3, Download, Settings, LogOut, Menu, X,
-  ClipboardList, Users, ChevronLeft, ChevronRight, ListChecks, Recycle, FileSpreadsheet
+  ClipboardList, Users, ChevronLeft, ChevronRight, ListChecks, Recycle, FileSpreadsheet, ClipboardCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -15,6 +15,7 @@ const navItems = [
   { path: '/cadastro', label: 'Cadastro de Itens', icon: Settings, adminOnly: true },
   { path: '/estoque', label: 'Resumo de Itens', icon: Package },
   { path: '/sucata', label: 'Venda de Sucata', icon: Recycle },
+  { path: '/conferencia', label: 'Gerar Conferência', icon: ClipboardCheck },
   { path: '/dashboard', label: 'Dashboard', icon: BarChart3 },
   { path: '/relatorios', label: 'Relatórios', icon: Download },
   { path: '/importacao', label: 'Importar / Exportar', icon: FileSpreadsheet },

@@ -24,6 +24,7 @@ export default function Reports() {
   const [dateTo, setDateTo] = useState('');
   const [filterCompany, setFilterCompany] = useState('');
   const [filterPainting, setFilterPainting] = useState('');
+  const [filterInvoiceNumber, setFilterInvoiceNumber] = useState('');
   const reportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { fetchData(); }, []);
@@ -46,6 +47,7 @@ export default function Reports() {
     if (dateTo && inv.invoice_date > dateTo) return false;
     if (filterCompany && !inv.company.toLowerCase().includes(filterCompany.toLowerCase())) return false;
     if (filterPainting && !inv.painting_company.toLowerCase().includes(filterPainting.toLowerCase())) return false;
+    if (filterInvoiceNumber && !String(inv.invoice_number).toLowerCase().includes(filterInvoiceNumber.toLowerCase())) return false;
     return true;
   });
 
@@ -131,11 +133,12 @@ export default function Reports() {
           <Card>
             <CardHeader><CardTitle className="text-base">Filtros</CardTitle></CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                 <div className="space-y-2"><Label>Data Início</Label><Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} /></div>
                 <div className="space-y-2"><Label>Data Fim</Label><Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} /></div>
                 <div className="space-y-2"><Label>Empresa</Label><Input value={filterCompany} onChange={e => setFilterCompany(e.target.value)} placeholder="Filtrar..." /></div>
                 <div className="space-y-2"><Label>Pintura</Label><Input value={filterPainting} onChange={e => setFilterPainting(e.target.value)} placeholder="Filtrar..." /></div>
+                <div className="space-y-2"><Label>Nº Nota Fiscal</Label><Input value={filterInvoiceNumber} onChange={e => setFilterInvoiceNumber(e.target.value)} placeholder="Filtrar..." /></div>
               </div>
             </CardContent>
           </Card>
@@ -153,6 +156,7 @@ export default function Reports() {
                     <div className="summary"><strong>Resumo:</strong> {filteredInvoices.length} notas | Peso total: {totalWeight.toFixed(2)} kg | Na Pintura: {filteredInvoices.filter(i => i.status === 'na_pintura').length} | Em Andamento: {filteredInvoices.filter(i => i.status === 'em_andamento').length} | Recebidas: {filteredInvoices.filter(i => i.status === 'recebida').length}</div>
                     <table><thead><tr><th>Nº</th><th>Data Nota</th><th>Data Remessa</th><th>Empresa</th><th>Pintura</th><th>Peso (kg)</th><th>Divergência</th><th>Status</th></tr></thead><tbody>
                       {filteredInvoices.map(inv => (<tr key={inv.id}><td>{inv.invoice_number}</td><td>{formatDateBR(inv.invoice_date)}</td><td>{new Date(inv.shipment_date).toLocaleDateString('pt-BR')}</td><td>{inv.company}</td><td>{inv.painting_company}</td><td className="text-right">{Number(inv.total_weight).toFixed(2)}</td><td className="text-right">{Number(inv.total_divergence_index).toFixed(2)}%</td><td>{statusLabels[inv.status]}</td></tr>))}
+                      <tr><td colSpan={5} className="text-right"><strong>TOTAL ({filteredInvoices.length} notas)</strong></td><td className="text-right"><strong>{totalWeight.toFixed(2)}</strong></td><td colSpan={2}></td></tr>
                     </tbody></table>
                   </>
                 )}
@@ -162,6 +166,7 @@ export default function Reports() {
                     <h2>Itens por Nota</h2>
                     <table><thead><tr><th>Nota</th><th>Perfil</th><th>Cor</th><th>Tamanho</th><th>Barras</th><th>Peso</th><th>Pendente</th><th>Recebido</th></tr></thead><tbody>
                       {filteredItems.map(item => (<tr key={item.id}><td>{item.invoices?.invoice_number}</td><td>{item.item_name}</td><td>{PAINT_COLORS[item.color] || item.color}</td><td>{Number(item.size_meters).toFixed(3)}m</td><td>{item.bar_quantity}</td><td className="text-right">{Number(item.weight).toFixed(2)}</td><td>{item.pending_quantity}</td><td>{item.received_quantity}</td></tr>))}
+                      <tr><td colSpan={4} className="text-right"><strong>TOTAL</strong></td><td><strong>{filteredItems.reduce((s,i)=>s+i.bar_quantity,0)}</strong></td><td className="text-right"><strong>{filteredItems.reduce((s,i)=>s+Number(i.weight),0).toFixed(2)}</strong></td><td><strong>{filteredItems.reduce((s,i)=>s+i.pending_quantity,0)}</strong></td><td><strong>{filteredItems.reduce((s,i)=>s+i.received_quantity,0)}</strong></td></tr>
                     </tbody></table>
                   </>
                 )}
@@ -171,6 +176,7 @@ export default function Reports() {
                     <h2>Recebimentos</h2>
                     <table><thead><tr><th>Data</th><th>Nota</th><th>Item</th><th>Cor</th><th>Pacotes</th><th>Barras/Pct</th><th>Total</th><th>Tipo</th></tr></thead><tbody>
                       {filteredReceiving.map(e => (<tr key={e.id}><td>{formatDateBR(e.received_at)}</td><td>{e.invoices?.invoice_number}</td><td>{e.invoice_items?.item_name}</td><td>{PAINT_COLORS[e.invoice_items?.color] || e.invoice_items?.color}</td><td>{e.packages}</td><td>{e.bars_per_package}</td><td>{e.total_bars}</td><td>{e.is_scrap ? 'Sucata' : 'Normal'}</td></tr>))}
+                      <tr><td colSpan={6} className="text-right"><strong>TOTAL</strong></td><td><strong>{filteredReceiving.reduce((s,e)=>s+(e.total_bars||0),0)}</strong></td><td></td></tr>
                     </tbody></table>
                   </>
                 )}
@@ -180,6 +186,7 @@ export default function Reports() {
                     <h2>Estoque Completo em Pintura</h2>
                     <table><thead><tr><th>Perfil</th><th>Tamanho</th>{Object.values(PAINT_COLORS).map(c => <th key={c}>{c}</th>)}<th>Total</th></tr></thead><tbody>
                       {Object.values(stockItems).sort((a, b) => a.item_name.localeCompare(b.item_name)).map((item, idx) => (<tr key={idx}><td>{item.item_name}</td><td>{item.size.toFixed(3)}m</td>{Object.values(PAINT_COLORS).map(c => <td key={c} className="text-right">{item.colors[c] || '-'}</td>)}<td className="text-right"><strong>{item.total}</strong></td></tr>))}
+                      <tr><td colSpan={2 + Object.values(PAINT_COLORS).length} className="text-right"><strong>TOTAL</strong></td><td className="text-right"><strong>{Object.values(stockItems).reduce((s,i)=>s+i.total,0)}</strong></td></tr>
                     </tbody></table>
                   </>
                 )}
@@ -190,6 +197,7 @@ export default function Reports() {
                     <div className="summary"><strong>Total no período:</strong> {totalWeight.toFixed(2)} kg em {filteredInvoices.length} notas</div>
                     <table><thead><tr><th>Mês</th><th>Notas</th><th>Peso (kg)</th></tr></thead><tbody>
                       {(() => { const byMonth: Record<string, { count: number; weight: number }> = {}; filteredInvoices.forEach(inv => { const m = inv.invoice_date.substring(0, 7); if (!byMonth[m]) byMonth[m] = { count: 0, weight: 0 }; byMonth[m].count++; byMonth[m].weight += Number(inv.total_weight); }); return Object.entries(byMonth).sort().map(([m, d]) => <tr key={m}><td>{m.split('-').reverse().join('/')}</td><td>{d.count}</td><td className="text-right">{d.weight.toFixed(2)}</td></tr>); })()}
+                      <tr><td className="text-right"><strong>TOTAL</strong></td><td><strong>{filteredInvoices.length}</strong></td><td className="text-right"><strong>{totalWeight.toFixed(2)}</strong></td></tr>
                     </tbody></table>
                   </>
                 )}
@@ -199,6 +207,7 @@ export default function Reports() {
                     <h2>Kg por Empresa</h2>
                     <table><thead><tr><th>Empresa</th><th>Notas</th><th>Peso (kg)</th></tr></thead><tbody>
                       {Object.entries(weightByCompany).sort((a, b) => b[1] - a[1]).map(([name, weight]) => (<tr key={name}><td>{name}</td><td>{filteredInvoices.filter(i => i.company === name).length}</td><td className="text-right">{weight.toFixed(2)}</td></tr>))}
+                      <tr><td className="text-right"><strong>TOTAL</strong></td><td><strong>{filteredInvoices.length}</strong></td><td className="text-right"><strong>{totalWeight.toFixed(2)}</strong></td></tr>
                     </tbody></table>
                   </>
                 )}
@@ -208,6 +217,7 @@ export default function Reports() {
                     <h2>Kg por Empresa de Pintura</h2>
                     <table><thead><tr><th>Empresa de Pintura</th><th>Notas</th><th>Peso (kg)</th></tr></thead><tbody>
                       {Object.entries(weightByPainting).sort((a, b) => b[1] - a[1]).map(([name, weight]) => (<tr key={name}><td>{name}</td><td>{filteredInvoices.filter(i => i.painting_company === name).length}</td><td className="text-right">{weight.toFixed(2)}</td></tr>))}
+                      <tr><td className="text-right"><strong>TOTAL</strong></td><td><strong>{filteredInvoices.length}</strong></td><td className="text-right"><strong>{totalWeight.toFixed(2)}</strong></td></tr>
                     </tbody></table>
                   </>
                 )}
@@ -218,6 +228,7 @@ export default function Reports() {
                     <div className="summary"><strong>Total:</strong> {filteredScrap.reduce((s, e) => s + Number(e.weight_kg), 0).toFixed(2)} kg | R$ {filteredScrap.reduce((s, e) => s + Number(e.total_value), 0).toFixed(2)}</div>
                     <table><thead><tr><th>Data</th><th>Comprador</th><th>Peso (kg)</th><th>Valor Unit.</th><th>Valor Total</th></tr></thead><tbody>
                       {filteredScrap.map(s => (<tr key={s.id}><td>{formatDateBR(s.sale_date)}</td><td>{s.buyer_name}</td><td className="text-right">{Number(s.weight_kg).toFixed(2)}</td><td className="text-right">R$ {Number(s.unit_price).toFixed(2)}</td><td className="text-right">R$ {Number(s.total_value).toFixed(2)}</td></tr>))}
+                      <tr><td colSpan={2} className="text-right"><strong>TOTAL</strong></td><td className="text-right"><strong>{filteredScrap.reduce((s,e)=>s+Number(e.weight_kg),0).toFixed(2)}</strong></td><td></td><td className="text-right"><strong>R$ {filteredScrap.reduce((s,e)=>s+Number(e.total_value),0).toFixed(2)}</strong></td></tr>
                     </tbody></table>
                   </>
                 )}
