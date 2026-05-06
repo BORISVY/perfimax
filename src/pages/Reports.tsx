@@ -186,6 +186,7 @@ export default function Reports() {
                     <h2>Estoque Completo em Pintura</h2>
                     <table><thead><tr><th>Perfil</th><th>Tamanho</th>{Object.values(PAINT_COLORS).map(c => <th key={c}>{c}</th>)}<th>Total</th></tr></thead><tbody>
                       {Object.values(stockItems).sort((a, b) => a.item_name.localeCompare(b.item_name)).map((item, idx) => (<tr key={idx}><td>{item.item_name}</td><td>{item.size.toFixed(3)}m</td>{Object.values(PAINT_COLORS).map(c => <td key={c} className="text-right">{item.colors[c] || '-'}</td>)}<td className="text-right"><strong>{item.total}</strong></td></tr>))}
+                      <tr><td colSpan={2 + Object.values(PAINT_COLORS).length} className="text-right"><strong>TOTAL</strong></td><td className="text-right"><strong>{Object.values(stockItems).reduce((s,i)=>s+i.total,0)}</strong></td></tr>
                     </tbody></table>
                   </>
                 )}
