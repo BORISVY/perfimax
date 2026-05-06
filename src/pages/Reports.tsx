@@ -207,6 +207,7 @@ export default function Reports() {
                     <h2>Kg por Empresa</h2>
                     <table><thead><tr><th>Empresa</th><th>Notas</th><th>Peso (kg)</th></tr></thead><tbody>
                       {Object.entries(weightByCompany).sort((a, b) => b[1] - a[1]).map(([name, weight]) => (<tr key={name}><td>{name}</td><td>{filteredInvoices.filter(i => i.company === name).length}</td><td className="text-right">{weight.toFixed(2)}</td></tr>))}
+                      <tr><td className="text-right"><strong>TOTAL</strong></td><td><strong>{filteredInvoices.length}</strong></td><td className="text-right"><strong>{totalWeight.toFixed(2)}</strong></td></tr>
                     </tbody></table>
                   </>
                 )}
