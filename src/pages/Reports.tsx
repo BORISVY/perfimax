@@ -156,6 +156,7 @@ export default function Reports() {
                     <div className="summary"><strong>Resumo:</strong> {filteredInvoices.length} notas | Peso total: {totalWeight.toFixed(2)} kg | Na Pintura: {filteredInvoices.filter(i => i.status === 'na_pintura').length} | Em Andamento: {filteredInvoices.filter(i => i.status === 'em_andamento').length} | Recebidas: {filteredInvoices.filter(i => i.status === 'recebida').length}</div>
                     <table><thead><tr><th>Nº</th><th>Data Nota</th><th>Data Remessa</th><th>Empresa</th><th>Pintura</th><th>Peso (kg)</th><th>Divergência</th><th>Status</th></tr></thead><tbody>
                       {filteredInvoices.map(inv => (<tr key={inv.id}><td>{inv.invoice_number}</td><td>{formatDateBR(inv.invoice_date)}</td><td>{new Date(inv.shipment_date).toLocaleDateString('pt-BR')}</td><td>{inv.company}</td><td>{inv.painting_company}</td><td className="text-right">{Number(inv.total_weight).toFixed(2)}</td><td className="text-right">{Number(inv.total_divergence_index).toFixed(2)}%</td><td>{statusLabels[inv.status]}</td></tr>))}
+                      <tr><td colSpan={5} className="text-right"><strong>TOTAL ({filteredInvoices.length} notas)</strong></td><td className="text-right"><strong>{totalWeight.toFixed(2)}</strong></td><td colSpan={2}></td></tr>
                     </tbody></table>
                   </>
                 )}
