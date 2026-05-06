@@ -24,6 +24,7 @@ export default function Reports() {
   const [dateTo, setDateTo] = useState('');
   const [filterCompany, setFilterCompany] = useState('');
   const [filterPainting, setFilterPainting] = useState('');
+  const [filterInvoiceNumber, setFilterInvoiceNumber] = useState('');
   const reportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { fetchData(); }, []);
