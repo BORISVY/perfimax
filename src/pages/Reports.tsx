@@ -47,6 +47,7 @@ export default function Reports() {
     if (dateTo && inv.invoice_date > dateTo) return false;
     if (filterCompany && !inv.company.toLowerCase().includes(filterCompany.toLowerCase())) return false;
     if (filterPainting && !inv.painting_company.toLowerCase().includes(filterPainting.toLowerCase())) return false;
+    if (filterInvoiceNumber && !String(inv.invoice_number).toLowerCase().includes(filterInvoiceNumber.toLowerCase())) return false;
     return true;
   });
 
