@@ -16,6 +16,7 @@ import UsersManagement from "./pages/UsersManagement";
 import ReceivingTracker from "./pages/ReceivingTracker";
 import ScrapSales from "./pages/ScrapSales";
 import ImportExport from "./pages/ImportExport";
+import Conferences from "./pages/Conferences";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
