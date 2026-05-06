@@ -166,6 +166,7 @@ export default function Reports() {
                     <h2>Itens por Nota</h2>
                     <table><thead><tr><th>Nota</th><th>Perfil</th><th>Cor</th><th>Tamanho</th><th>Barras</th><th>Peso</th><th>Pendente</th><th>Recebido</th></tr></thead><tbody>
                       {filteredItems.map(item => (<tr key={item.id}><td>{item.invoices?.invoice_number}</td><td>{item.item_name}</td><td>{PAINT_COLORS[item.color] || item.color}</td><td>{Number(item.size_meters).toFixed(3)}m</td><td>{item.bar_quantity}</td><td className="text-right">{Number(item.weight).toFixed(2)}</td><td>{item.pending_quantity}</td><td>{item.received_quantity}</td></tr>))}
+                      <tr><td colSpan={4} className="text-right"><strong>TOTAL</strong></td><td><strong>{filteredItems.reduce((s,i)=>s+i.bar_quantity,0)}</strong></td><td className="text-right"><strong>{filteredItems.reduce((s,i)=>s+Number(i.weight),0).toFixed(2)}</strong></td><td><strong>{filteredItems.reduce((s,i)=>s+i.pending_quantity,0)}</strong></td><td><strong>{filteredItems.reduce((s,i)=>s+i.received_quantity,0)}</strong></td></tr>
                     </tbody></table>
                   </>
                 )}
