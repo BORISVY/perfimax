@@ -228,6 +228,7 @@ export default function Reports() {
                     <div className="summary"><strong>Total:</strong> {filteredScrap.reduce((s, e) => s + Number(e.weight_kg), 0).toFixed(2)} kg | R$ {filteredScrap.reduce((s, e) => s + Number(e.total_value), 0).toFixed(2)}</div>
                     <table><thead><tr><th>Data</th><th>Comprador</th><th>Peso (kg)</th><th>Valor Unit.</th><th>Valor Total</th></tr></thead><tbody>
                       {filteredScrap.map(s => (<tr key={s.id}><td>{formatDateBR(s.sale_date)}</td><td>{s.buyer_name}</td><td className="text-right">{Number(s.weight_kg).toFixed(2)}</td><td className="text-right">R$ {Number(s.unit_price).toFixed(2)}</td><td className="text-right">R$ {Number(s.total_value).toFixed(2)}</td></tr>))}
+                      <tr><td colSpan={2} className="text-right"><strong>TOTAL</strong></td><td className="text-right"><strong>{filteredScrap.reduce((s,e)=>s+Number(e.weight_kg),0).toFixed(2)}</strong></td><td></td><td className="text-right"><strong>R$ {filteredScrap.reduce((s,e)=>s+Number(e.total_value),0).toFixed(2)}</strong></td></tr>
                     </tbody></table>
                   </>
                 )}
