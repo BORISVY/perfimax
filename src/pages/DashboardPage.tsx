@@ -397,7 +397,7 @@ export default function DashboardPage() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="text-base">Peso por Empresa de Pintura (kg)</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Peso Total Comprado por Pintura (kg)</CardTitle></CardHeader>
           <CardContent>
             {paintingChartData.length > 0 ? (
               <ResponsiveContainer width="100%" height={250}>
@@ -405,8 +405,42 @@ export default function DashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="name" fontSize={11} angle={-90} textAnchor="end" interval={0} height={100} />
                   <YAxis fontSize={12} />
-                  <Tooltip />
-                  <Bar dataKey="value" fill="hsl(215, 80%, 48%)" radius={[4, 4, 0, 0]} />
+                  <Tooltip content={<PercentTooltip allData={paintingChartData} unit=" kg" />} />
+                  <Bar dataKey="value" name="Peso (kg)" fill="hsl(215, 80%, 48%)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : <p className="text-center text-muted-foreground py-8">Sem dados</p>}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle className="text-base">Peso Recebido por Pintura (kg)</CardTitle></CardHeader>
+          <CardContent>
+            {receivedPaintingData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={250}>
+                <BarChart data={receivedPaintingData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" fontSize={11} angle={-90} textAnchor="end" interval={0} height={100} />
+                  <YAxis fontSize={12} />
+                  <Tooltip content={<PercentTooltip allData={receivedPaintingData} unit=" kg" />} />
+                  <Bar dataKey="value" name="Recebido (kg)" fill="hsl(142, 71%, 45%)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : <p className="text-center text-muted-foreground py-8">Sem dados</p>}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle className="text-base">Peso em Aberto por Pintura (kg)</CardTitle></CardHeader>
+          <CardContent>
+            {pendingPaintingData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={250}>
+                <BarChart data={pendingPaintingData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" fontSize={11} angle={-90} textAnchor="end" interval={0} height={100} />
+                  <YAxis fontSize={12} />
+                  <Tooltip content={<PercentTooltip allData={pendingPaintingData} unit=" kg" />} />
+                  <Bar dataKey="value" name="Em Aberto (kg)" fill="hsl(38, 92%, 50%)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : <p className="text-center text-muted-foreground py-8">Sem dados</p>}
@@ -422,8 +456,8 @@ export default function DashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="name" fontSize={11} angle={-90} textAnchor="end" interval={0} height={100} />
                   <YAxis fontSize={12} />
-                  <Tooltip />
-                  <Bar dataKey="value" fill="hsl(38, 92%, 50%)" radius={[4, 4, 0, 0]} />
+                  <Tooltip content={<PercentTooltip allData={companyChartData} unit=" kg" />} />
+                  <Bar dataKey="value" name="Peso (kg)" fill="hsl(38, 92%, 50%)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : <p className="text-center text-muted-foreground py-8">Sem dados</p>}
@@ -439,7 +473,7 @@ export default function DashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="date" fontSize={10} angle={-90} textAnchor="end" interval={0} height={80} />
                   <YAxis fontSize={12} />
-                  <Tooltip />
+                  <Tooltip content={<PercentTooltip allData={receivedTimeData} />} />
                   <Bar dataKey="received" name="Recebidas" fill="hsl(142, 71%, 45%)" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="scrap" name="Sucateadas" fill="hsl(0, 72%, 51%)" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -457,7 +491,7 @@ export default function DashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="name" fontSize={11} angle={-90} textAnchor="end" interval={0} height={100} />
                   <YAxis fontSize={12} />
-                  <Tooltip />
+                  <Tooltip content={<PercentTooltip allData={scrapProfileData} />} />
                   <Bar dataKey="value" name="Barras Sucateadas" fill="hsl(0, 72%, 51%)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
