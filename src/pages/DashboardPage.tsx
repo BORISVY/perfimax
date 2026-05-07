@@ -20,6 +20,31 @@ const PAINT_COLORS = [
 
 const COLORS_CHART = ['hsl(215, 80%, 48%)', 'hsl(38, 92%, 50%)', 'hsl(142, 71%, 45%)', 'hsl(0, 72%, 51%)', 'hsl(270, 60%, 50%)'];
 
+const PercentTooltip = ({ active, payload, label, allData, unit = '' }: any) => {
+  if (!active || !payload || !payload.length) return null;
+  return (
+    <div className="bg-background border border-border rounded-md shadow-md p-2 text-xs space-y-1">
+      <p className="font-semibold">{label}</p>
+      {payload.map((p: any, i: number) => {
+        const series = (allData || []).map((d: any) => Number(d[p.dataKey]) || 0);
+        const total = series.reduce((s: number, v: number) => s + v, 0);
+        const avg = series.length ? total / series.length : 0;
+        const max = Math.max(...series, 0);
+        const val = Number(p.value) || 0;
+        const sharePct = total > 0 ? (val / total) * 100 : 0;
+        const vsAvgPct = avg > 0 ? ((val - avg) / avg) * 100 : 0;
+        const vsMaxPct = max > 0 ? (val / max) * 100 : 0;
+        return (
+          <div key={i} style={{ color: p.color }}>
+            <div><strong>{p.name}:</strong> {val.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}{unit}</div>
+            <div className="text-muted-foreground">{sharePct.toFixed(1)}% do total · {vsAvgPct >= 0 ? '+' : ''}{vsAvgPct.toFixed(1)}% vs média · {vsMaxPct.toFixed(0)}% do maior</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
 export default function DashboardPage() {
   const [invoices, setInvoices] = useState<any[]>([]);
   const [invoiceItems, setInvoiceItems] = useState<any[]>([]);
