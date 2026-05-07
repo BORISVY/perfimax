@@ -388,8 +388,20 @@ export default function Conferences() {
               <Button size="sm" onClick={addPallet}><Plus className="h-4 w-4 mr-1" />Adicionar Palete</Button>
             </div>
 
-            {pallets.map((p, pi) => (
-              <Card key={pi} className="border-primary/30">
+            {pallets.map((p, pi) => {
+              const palletColors = [
+                'border-blue-400 bg-blue-50/40',
+                'border-amber-400 bg-amber-50/40',
+                'border-green-400 bg-green-50/40',
+                'border-purple-400 bg-purple-50/40',
+                'border-pink-400 bg-pink-50/40',
+                'border-cyan-400 bg-cyan-50/40',
+                'border-orange-400 bg-orange-50/40',
+                'border-teal-400 bg-teal-50/40',
+              ];
+              const palCls = palletColors[pi % palletColors.length];
+              return (
+              <Card key={pi} className={`border-2 ${palCls}`}>
                 <CardHeader className="pb-2">
                   <div className="flex justify-between items-center gap-2">
                     <div className="flex items-center gap-2 flex-1">
@@ -404,7 +416,7 @@ export default function Conferences() {
                   {p.items.map((it, ii) => {
                     const sizes = getSizesForItem(it.catalog_item_id);
                     return (
-                      <div key={ii} className="border rounded p-3 space-y-2 bg-muted/20">
+                      <div key={ii} className="border rounded p-3 space-y-2 bg-background">
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
                           <div>
                             <Label className="text-xs">Perfil</Label>
@@ -456,7 +468,9 @@ export default function Conferences() {
                               )}
                             </div>
                           ))}
-                          <Button size="sm" variant="outline" onClick={() => addPkgRow(pi, ii)}><Plus className="h-3 w-3 mr-1" />Pacote</Button>
+                          <div className="pt-1">
+                            <Button size="sm" variant="outline" onClick={() => addPkgRow(pi, ii)}><Plus className="h-3 w-3 mr-1" />Novo Pacote</Button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -464,7 +478,7 @@ export default function Conferences() {
                   <Button size="sm" variant="outline" onClick={() => addItemToPallet(pi)}><Plus className="h-4 w-4 mr-1" />Adicionar Item</Button>
                 </CardContent>
               </Card>
-            ))}
+            );})}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button>
