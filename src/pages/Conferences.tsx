@@ -383,9 +383,8 @@ export default function Conferences() {
               <div><Label>Qtd. Cores</Label><Input type="number" min={0} value={colorCount} onChange={e => setColorCount(Number(e.target.value))} /></div>
             </div>
 
-            <div className="flex justify-between items-center">
+            <div>
               <h3 className="font-semibold">Paletes ({pallets.length})</h3>
-              <Button size="sm" onClick={addPallet}><Plus className="h-4 w-4 mr-1" />Adicionar Palete</Button>
             </div>
 
             {pallets.map((p, pi) => {
@@ -482,6 +481,9 @@ export default function Conferences() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button>
+            <Button className="bg-amber-500 hover:bg-amber-600 text-white" onClick={addPallet}>
+              <Plus className="h-4 w-4 mr-1" />Adicionar Palete
+            </Button>
             <Button onClick={saveConference}>Confirmar Conferência</Button>
           </DialogFooter>
         </DialogContent>
