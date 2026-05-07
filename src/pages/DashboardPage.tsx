@@ -120,16 +120,47 @@ export default function DashboardPage() {
     valor: Number(data.value.toFixed(2)),
   }));
 
-  // Charts
+  // Charts - weights computed from filtered items so color filter affects them
+  const invoiceById = useMemo(() => {
+    const m: Record<string, any> = {};
+    invoices.forEach(i => { m[i.id] = i; });
+    return m;
+  }, [invoices]);
+
+  // total weight respecting color/profile filter
+  const totalWeight = filteredItems.reduce((s, i) => s + Number(i.weight || 0), 0);
+
   const weightByPainting: Record<string, number> = {};
-  filteredInvoices.forEach(inv => {
-    weightByPainting[inv.painting_company] = (weightByPainting[inv.painting_company] || 0) + Number(inv.total_weight);
+  filteredItems.forEach(it => {
+    const inv = invoiceById[it.invoice_id]; if (!inv) return;
+    weightByPainting[inv.painting_company] = (weightByPainting[inv.painting_company] || 0) + Number(it.weight || 0);
   });
   const paintingChartData = Object.entries(weightByPainting).map(([name, value]) => ({ name, value: Number(value.toFixed(2)) }));
 
+  // Received weight per painting (from receiving entries, non-scrap)
+  const receivedWeightByPainting: Record<string, number> = {};
+  filteredReceiving.filter(e => !e.is_scrap).forEach(e => {
+    const item = invoiceItems.find(i => i.id === e.invoice_item_id);
+    if (!item || !filteredItemIds.has(item.id)) return;
+    const inv = invoiceById[e.invoice_id]; if (!inv) return;
+    const barWeight = item.bar_quantity > 0 ? Number(item.weight || 0) / item.bar_quantity : 0;
+    receivedWeightByPainting[inv.painting_company] = (receivedWeightByPainting[inv.painting_company] || 0) + barWeight * e.total_bars;
+  });
+  const receivedPaintingData = Object.entries(receivedWeightByPainting).map(([name, value]) => ({ name, value: Number(value.toFixed(2)) }));
+
+  // Pending weight per painting
+  const pendingWeightByPainting: Record<string, number> = {};
+  filteredItems.forEach(it => {
+    const inv = invoiceById[it.invoice_id]; if (!inv) return;
+    const barWeight = it.bar_quantity > 0 ? Number(it.weight || 0) / it.bar_quantity : 0;
+    pendingWeightByPainting[inv.painting_company] = (pendingWeightByPainting[inv.painting_company] || 0) + barWeight * (it.pending_quantity || 0);
+  });
+  const pendingPaintingData = Object.entries(pendingWeightByPainting).map(([name, value]) => ({ name, value: Number(value.toFixed(2)) }));
+
   const weightByCompany: Record<string, number> = {};
-  filteredInvoices.forEach(inv => {
-    weightByCompany[inv.company] = (weightByCompany[inv.company] || 0) + Number(inv.total_weight);
+  filteredItems.forEach(it => {
+    const inv = invoiceById[it.invoice_id]; if (!inv) return;
+    weightByCompany[inv.company] = (weightByCompany[inv.company] || 0) + Number(it.weight || 0);
   });
   const companyChartData = Object.entries(weightByCompany).map(([name, value]) => ({ name, value: Number(value.toFixed(2)) }));
 
