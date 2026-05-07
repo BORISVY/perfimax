@@ -481,6 +481,9 @@ export default function Conferences() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button>
+            <Button className="bg-amber-500 hover:bg-amber-600 text-white" onClick={addPallet}>
+              <Plus className="h-4 w-4 mr-1" />Adicionar Palete
+            </Button>
             <Button onClick={saveConference}>Confirmar Conferência</Button>
           </DialogFooter>
         </DialogContent>
