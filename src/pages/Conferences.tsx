@@ -257,13 +257,28 @@ export default function Conferences() {
           map[key].total += it.total_bars;
         });
       });
-      body += `<h2>Totais Consolidados</h2><table><thead><tr><th>Perfil</th><th>Tamanho</th><th>Cor</th><th>Cálculo</th><th class="text-right">Total Barras</th></tr></thead><tbody>`;
+      body += `<h2>Totais Consolidados</h2><table><thead><tr><th>Perfil</th><th>Tamanho</th><th>Cor</th><th>Cálculo</th><th style="width:70px;text-align:center">Romaneio</th><th style="width:70px;text-align:center">Etiquetas</th><th class="text-right">Total Barras</th></tr></thead><tbody>`;
       const grand = Object.values(map).reduce((s, r) => s + r.total, 0);
-      Object.values(map).sort((a, b) => a.name.localeCompare(b.name)).forEach(r => {
-        const calc = r.pkgs.map(k => `${k.packages}x${k.bars_per_package}`).join(' + ');
-        body += `<tr><td>${r.name}</td><td>${r.size.toFixed(3)}m</td><td>${colorLabel(r.color)}</td><td>${calc} = ${r.total}</td><td class="text-right">${r.total}</td></tr>`;
+      // Sort by color then by name (alphabetical)
+      const rows = Object.values(map).sort((a, b) => {
+        const cc = colorLabel(a.color).localeCompare(colorLabel(b.color));
+        if (cc !== 0) return cc;
+        return a.name.localeCompare(b.name);
       });
-      body += `<tr><td colspan="4" class="text-right"><strong>Total Geral</strong></td><td class="text-right"><strong>${grand}</strong></td></tr></tbody></table>`;
+      rows.forEach(r => {
+        // Consolidate packages by bars_per_package: sum 'packages' for same bpp
+        const grouped: Record<number, number> = {};
+        r.pkgs.forEach(k => {
+          if (!k.bars_per_package) return;
+          grouped[k.bars_per_package] = (grouped[k.bars_per_package] || 0) + k.packages;
+        });
+        const calc = Object.entries(grouped)
+          .sort((a, b) => Number(a[0]) - Number(b[0]))
+          .map(([bpp, pkgs]) => `${pkgs}x${bpp}`).join(' + ');
+        const checkbox = `<div style="width:18px;height:18px;border:1.5px solid #333;margin:0 auto"></div>`;
+        body += `<tr><td>${r.name}</td><td>${r.size.toFixed(3)}m</td><td>${colorLabel(r.color)}</td><td>${calc} = ${r.total}</td><td>${checkbox}</td><td>${checkbox}</td><td class="text-right">${r.total}</td></tr>`;
+      });
+      body += `<tr><td colspan="6" class="text-right"><strong>Total Geral</strong></td><td class="text-right"><strong>${grand}</strong></td></tr></tbody></table>`;
     }
 
     w.document.write(head + info + body + '</body></html>');
