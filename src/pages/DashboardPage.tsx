@@ -95,7 +95,7 @@ export default function DashboardPage() {
   const naPinturaCount = filteredInvoices.filter(i => i.status === 'na_pintura').length;
   const andamentoCount = filteredInvoices.filter(i => i.status === 'em_andamento').length;
   const recebidasCount = filteredInvoices.filter(i => i.status === 'recebida').length;
-  const totalWeight = filteredInvoices.reduce((s, i) => s + Number(i.total_weight), 0);
+  
   const totalBars = filteredItems.reduce((s, i) => s + i.bar_quantity, 0);
 
   // Scrap KPIs
