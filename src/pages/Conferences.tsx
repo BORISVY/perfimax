@@ -383,9 +383,8 @@ export default function Conferences() {
               <div><Label>Qtd. Cores</Label><Input type="number" min={0} value={colorCount} onChange={e => setColorCount(Number(e.target.value))} /></div>
             </div>
 
-            <div className="flex justify-between items-center">
+            <div>
               <h3 className="font-semibold">Paletes ({pallets.length})</h3>
-              <Button size="sm" onClick={addPallet}><Plus className="h-4 w-4 mr-1" />Adicionar Palete</Button>
             </div>
 
             {pallets.map((p, pi) => {
