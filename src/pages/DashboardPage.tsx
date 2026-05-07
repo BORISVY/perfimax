@@ -20,6 +20,31 @@ const PAINT_COLORS = [
 
 const COLORS_CHART = ['hsl(215, 80%, 48%)', 'hsl(38, 92%, 50%)', 'hsl(142, 71%, 45%)', 'hsl(0, 72%, 51%)', 'hsl(270, 60%, 50%)'];
 
+const PercentTooltip = ({ active, payload, label, allData, unit = '' }: any) => {
+  if (!active || !payload || !payload.length) return null;
+  return (
+    <div className="bg-background border border-border rounded-md shadow-md p-2 text-xs space-y-1">
+      <p className="font-semibold">{label}</p>
+      {payload.map((p: any, i: number) => {
+        const series = (allData || []).map((d: any) => Number(d[p.dataKey]) || 0);
+        const total = series.reduce((s: number, v: number) => s + v, 0);
+        const avg = series.length ? total / series.length : 0;
+        const max = Math.max(...series, 0);
+        const val = Number(p.value) || 0;
+        const sharePct = total > 0 ? (val / total) * 100 : 0;
+        const vsAvgPct = avg > 0 ? ((val - avg) / avg) * 100 : 0;
+        const vsMaxPct = max > 0 ? (val / max) * 100 : 0;
+        return (
+          <div key={i} style={{ color: p.color }}>
+            <div><strong>{p.name}:</strong> {val.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}{unit}</div>
+            <div className="text-muted-foreground">{sharePct.toFixed(1)}% do total · {vsAvgPct >= 0 ? '+' : ''}{vsAvgPct.toFixed(1)}% vs média · {vsMaxPct.toFixed(0)}% do maior</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
 export default function DashboardPage() {
   const [invoices, setInvoices] = useState<any[]>([]);
   const [invoiceItems, setInvoiceItems] = useState<any[]>([]);
@@ -95,7 +120,7 @@ export default function DashboardPage() {
   const naPinturaCount = filteredInvoices.filter(i => i.status === 'na_pintura').length;
   const andamentoCount = filteredInvoices.filter(i => i.status === 'em_andamento').length;
   const recebidasCount = filteredInvoices.filter(i => i.status === 'recebida').length;
-  const totalWeight = filteredInvoices.reduce((s, i) => s + Number(i.total_weight), 0);
+  
   const totalBars = filteredItems.reduce((s, i) => s + i.bar_quantity, 0);
 
   // Scrap KPIs
@@ -120,16 +145,47 @@ export default function DashboardPage() {
     valor: Number(data.value.toFixed(2)),
   }));
 
-  // Charts
+  // Charts - weights computed from filtered items so color filter affects them
+  const invoiceById = useMemo(() => {
+    const m: Record<string, any> = {};
+    invoices.forEach(i => { m[i.id] = i; });
+    return m;
+  }, [invoices]);
+
+  // total weight respecting color/profile filter
+  const totalWeight = filteredItems.reduce((s, i) => s + Number(i.weight || 0), 0);
+
   const weightByPainting: Record<string, number> = {};
-  filteredInvoices.forEach(inv => {
-    weightByPainting[inv.painting_company] = (weightByPainting[inv.painting_company] || 0) + Number(inv.total_weight);
+  filteredItems.forEach(it => {
+    const inv = invoiceById[it.invoice_id]; if (!inv) return;
+    weightByPainting[inv.painting_company] = (weightByPainting[inv.painting_company] || 0) + Number(it.weight || 0);
   });
   const paintingChartData = Object.entries(weightByPainting).map(([name, value]) => ({ name, value: Number(value.toFixed(2)) }));
 
+  // Received weight per painting (from receiving entries, non-scrap)
+  const receivedWeightByPainting: Record<string, number> = {};
+  filteredReceiving.filter(e => !e.is_scrap).forEach(e => {
+    const item = invoiceItems.find(i => i.id === e.invoice_item_id);
+    if (!item || !filteredItemIds.has(item.id)) return;
+    const inv = invoiceById[e.invoice_id]; if (!inv) return;
+    const barWeight = item.bar_quantity > 0 ? Number(item.weight || 0) / item.bar_quantity : 0;
+    receivedWeightByPainting[inv.painting_company] = (receivedWeightByPainting[inv.painting_company] || 0) + barWeight * e.total_bars;
+  });
+  const receivedPaintingData = Object.entries(receivedWeightByPainting).map(([name, value]) => ({ name, value: Number(value.toFixed(2)) }));
+
+  // Pending weight per painting
+  const pendingWeightByPainting: Record<string, number> = {};
+  filteredItems.forEach(it => {
+    const inv = invoiceById[it.invoice_id]; if (!inv) return;
+    const barWeight = it.bar_quantity > 0 ? Number(it.weight || 0) / it.bar_quantity : 0;
+    pendingWeightByPainting[inv.painting_company] = (pendingWeightByPainting[inv.painting_company] || 0) + barWeight * (it.pending_quantity || 0);
+  });
+  const pendingPaintingData = Object.entries(pendingWeightByPainting).map(([name, value]) => ({ name, value: Number(value.toFixed(2)) }));
+
   const weightByCompany: Record<string, number> = {};
-  filteredInvoices.forEach(inv => {
-    weightByCompany[inv.company] = (weightByCompany[inv.company] || 0) + Number(inv.total_weight);
+  filteredItems.forEach(it => {
+    const inv = invoiceById[it.invoice_id]; if (!inv) return;
+    weightByCompany[inv.company] = (weightByCompany[inv.company] || 0) + Number(it.weight || 0);
   });
   const companyChartData = Object.entries(weightByCompany).map(([name, value]) => ({ name, value: Number(value.toFixed(2)) }));
 
@@ -341,7 +397,7 @@ export default function DashboardPage() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle className="text-base">Peso por Empresa de Pintura (kg)</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Peso Total Comprado por Pintura (kg)</CardTitle></CardHeader>
           <CardContent>
             {paintingChartData.length > 0 ? (
               <ResponsiveContainer width="100%" height={250}>
@@ -349,8 +405,42 @@ export default function DashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="name" fontSize={11} angle={-90} textAnchor="end" interval={0} height={100} />
                   <YAxis fontSize={12} />
-                  <Tooltip />
-                  <Bar dataKey="value" fill="hsl(215, 80%, 48%)" radius={[4, 4, 0, 0]} />
+                  <Tooltip content={<PercentTooltip allData={paintingChartData} unit=" kg" />} />
+                  <Bar dataKey="value" name="Peso (kg)" fill="hsl(215, 80%, 48%)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : <p className="text-center text-muted-foreground py-8">Sem dados</p>}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle className="text-base">Peso Recebido por Pintura (kg)</CardTitle></CardHeader>
+          <CardContent>
+            {receivedPaintingData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={250}>
+                <BarChart data={receivedPaintingData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" fontSize={11} angle={-90} textAnchor="end" interval={0} height={100} />
+                  <YAxis fontSize={12} />
+                  <Tooltip content={<PercentTooltip allData={receivedPaintingData} unit=" kg" />} />
+                  <Bar dataKey="value" name="Recebido (kg)" fill="hsl(142, 71%, 45%)" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : <p className="text-center text-muted-foreground py-8">Sem dados</p>}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle className="text-base">Peso em Aberto por Pintura (kg)</CardTitle></CardHeader>
+          <CardContent>
+            {pendingPaintingData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={250}>
+                <BarChart data={pendingPaintingData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" fontSize={11} angle={-90} textAnchor="end" interval={0} height={100} />
+                  <YAxis fontSize={12} />
+                  <Tooltip content={<PercentTooltip allData={pendingPaintingData} unit=" kg" />} />
+                  <Bar dataKey="value" name="Em Aberto (kg)" fill="hsl(38, 92%, 50%)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : <p className="text-center text-muted-foreground py-8">Sem dados</p>}
@@ -366,8 +456,8 @@ export default function DashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="name" fontSize={11} angle={-90} textAnchor="end" interval={0} height={100} />
                   <YAxis fontSize={12} />
-                  <Tooltip />
-                  <Bar dataKey="value" fill="hsl(38, 92%, 50%)" radius={[4, 4, 0, 0]} />
+                  <Tooltip content={<PercentTooltip allData={companyChartData} unit=" kg" />} />
+                  <Bar dataKey="value" name="Peso (kg)" fill="hsl(38, 92%, 50%)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : <p className="text-center text-muted-foreground py-8">Sem dados</p>}
@@ -383,7 +473,7 @@ export default function DashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="date" fontSize={10} angle={-90} textAnchor="end" interval={0} height={80} />
                   <YAxis fontSize={12} />
-                  <Tooltip />
+                  <Tooltip content={<PercentTooltip allData={receivedTimeData} />} />
                   <Bar dataKey="received" name="Recebidas" fill="hsl(142, 71%, 45%)" radius={[4, 4, 0, 0]} />
                   <Bar dataKey="scrap" name="Sucateadas" fill="hsl(0, 72%, 51%)" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -401,7 +491,7 @@ export default function DashboardPage() {
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="name" fontSize={11} angle={-90} textAnchor="end" interval={0} height={100} />
                   <YAxis fontSize={12} />
-                  <Tooltip />
+                  <Tooltip content={<PercentTooltip allData={scrapProfileData} />} />
                   <Bar dataKey="value" name="Barras Sucateadas" fill="hsl(0, 72%, 51%)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>

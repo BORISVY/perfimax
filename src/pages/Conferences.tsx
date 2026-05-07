@@ -257,13 +257,28 @@ export default function Conferences() {
           map[key].total += it.total_bars;
         });
       });
-      body += `<h2>Totais Consolidados</h2><table><thead><tr><th>Perfil</th><th>Tamanho</th><th>Cor</th><th>Cálculo</th><th class="text-right">Total Barras</th></tr></thead><tbody>`;
+      body += `<h2>Totais Consolidados</h2><table><thead><tr><th>Perfil</th><th>Tamanho</th><th>Cor</th><th>Cálculo</th><th style="width:70px;text-align:center">Romaneio</th><th style="width:70px;text-align:center">Etiquetas</th><th class="text-right">Total Barras</th></tr></thead><tbody>`;
       const grand = Object.values(map).reduce((s, r) => s + r.total, 0);
-      Object.values(map).sort((a, b) => a.name.localeCompare(b.name)).forEach(r => {
-        const calc = r.pkgs.map(k => `${k.packages}x${k.bars_per_package}`).join(' + ');
-        body += `<tr><td>${r.name}</td><td>${r.size.toFixed(3)}m</td><td>${colorLabel(r.color)}</td><td>${calc} = ${r.total}</td><td class="text-right">${r.total}</td></tr>`;
+      // Sort by color then by name (alphabetical)
+      const rows = Object.values(map).sort((a, b) => {
+        const cc = colorLabel(a.color).localeCompare(colorLabel(b.color));
+        if (cc !== 0) return cc;
+        return a.name.localeCompare(b.name);
       });
-      body += `<tr><td colspan="4" class="text-right"><strong>Total Geral</strong></td><td class="text-right"><strong>${grand}</strong></td></tr></tbody></table>`;
+      rows.forEach(r => {
+        // Consolidate packages by bars_per_package: sum 'packages' for same bpp
+        const grouped: Record<number, number> = {};
+        r.pkgs.forEach(k => {
+          if (!k.bars_per_package) return;
+          grouped[k.bars_per_package] = (grouped[k.bars_per_package] || 0) + k.packages;
+        });
+        const calc = Object.entries(grouped)
+          .sort((a, b) => Number(a[0]) - Number(b[0]))
+          .map(([bpp, pkgs]) => `${pkgs}x${bpp}`).join(' + ');
+        const checkbox = `<div style="width:18px;height:18px;border:1.5px solid #333;margin:0 auto"></div>`;
+        body += `<tr><td>${r.name}</td><td>${r.size.toFixed(3)}m</td><td>${colorLabel(r.color)}</td><td>${calc} = ${r.total}</td><td>${checkbox}</td><td>${checkbox}</td><td class="text-right">${r.total}</td></tr>`;
+      });
+      body += `<tr><td colspan="6" class="text-right"><strong>Total Geral</strong></td><td class="text-right"><strong>${grand}</strong></td></tr></tbody></table>`;
     }
 
     w.document.write(head + info + body + '</body></html>');
@@ -373,8 +388,20 @@ export default function Conferences() {
               <Button size="sm" onClick={addPallet}><Plus className="h-4 w-4 mr-1" />Adicionar Palete</Button>
             </div>
 
-            {pallets.map((p, pi) => (
-              <Card key={pi} className="border-primary/30">
+            {pallets.map((p, pi) => {
+              const palletColors = [
+                'border-blue-400 bg-blue-50/40',
+                'border-amber-400 bg-amber-50/40',
+                'border-green-400 bg-green-50/40',
+                'border-purple-400 bg-purple-50/40',
+                'border-pink-400 bg-pink-50/40',
+                'border-cyan-400 bg-cyan-50/40',
+                'border-orange-400 bg-orange-50/40',
+                'border-teal-400 bg-teal-50/40',
+              ];
+              const palCls = palletColors[pi % palletColors.length];
+              return (
+              <Card key={pi} className={`border-2 ${palCls}`}>
                 <CardHeader className="pb-2">
                   <div className="flex justify-between items-center gap-2">
                     <div className="flex items-center gap-2 flex-1">
@@ -389,7 +416,7 @@ export default function Conferences() {
                   {p.items.map((it, ii) => {
                     const sizes = getSizesForItem(it.catalog_item_id);
                     return (
-                      <div key={ii} className="border rounded p-3 space-y-2 bg-muted/20">
+                      <div key={ii} className="border rounded p-3 space-y-2 bg-background">
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
                           <div>
                             <Label className="text-xs">Perfil</Label>
@@ -441,7 +468,9 @@ export default function Conferences() {
                               )}
                             </div>
                           ))}
-                          <Button size="sm" variant="outline" onClick={() => addPkgRow(pi, ii)}><Plus className="h-3 w-3 mr-1" />Pacote</Button>
+                          <div className="pt-1">
+                            <Button size="sm" variant="outline" onClick={() => addPkgRow(pi, ii)}><Plus className="h-3 w-3 mr-1" />Novo Pacote</Button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -449,7 +478,7 @@ export default function Conferences() {
                   <Button size="sm" variant="outline" onClick={() => addItemToPallet(pi)}><Plus className="h-4 w-4 mr-1" />Adicionar Item</Button>
                 </CardContent>
               </Card>
-            ))}
+            );})}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button>
