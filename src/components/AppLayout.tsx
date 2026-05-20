@@ -22,7 +22,7 @@ const modules: NavModule[] = [
     { path: '/recebimentos', label: 'Recebimentos', icon: ClipboardList },
     { path: '/acompanhamento', label: 'Acompanhamento', icon: ListChecks },
   ]},
-  { id: 'estoqueMod', label: 'Estoque', icon: Boxes, children: [
+  { id: 'estoqueMod', label: 'Estoque (Em Desenvolvimento)', icon: Boxes, children: [
     { path: '/estoque-geral', label: 'Estoque Geral', icon: Boxes },
     { path: '/estoque-movimentacoes', label: 'Movimentações', icon: ArrowDownUp },
     { path: '/estoque-inventario', label: 'Inventário', icon: ScanLine },
