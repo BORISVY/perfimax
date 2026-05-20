@@ -17,6 +17,13 @@ import ReceivingTracker from "./pages/ReceivingTracker";
 import ScrapSales from "./pages/ScrapSales";
 import ImportExport from "./pages/ImportExport";
 import Conferences from "./pages/Conferences";
+import StockOverview from "./pages/stock/StockOverview";
+import StockMovements from "./pages/stock/StockMovements";
+import StockInventory from "./pages/stock/StockInventory";
+import StockLabels from "./pages/stock/StockLabels";
+import StockLocations from "./pages/stock/StockLocations";
+import StockReports from "./pages/stock/StockReports";
+import StockLabelsPrint from "./pages/stock/StockLabelsPrint";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -27,6 +34,13 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (!user) return <Navigate to="/login" replace />;
   if (!isApproved && !isAdmin) return <div className="min-h-screen flex items-center justify-center bg-background p-4"><div className="text-center space-y-4 max-w-md"><div className="h-16 w-16 rounded-full bg-status-andamento/20 flex items-center justify-center mx-auto"><span className="text-2xl">⏳</span></div><h2 className="text-xl font-bold text-foreground">Aguardando Aprovação</h2><p className="text-muted-foreground">Sua conta foi criada, mas ainda precisa ser aprovada por um administrador.</p></div></div>;
   return <AppLayout>{children}</AppLayout>;
+}
+
+function BarePrint({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  if (!user) return <Navigate to="/login" replace />;
+  return <>{children}</>;
 }
 
 function AppRoutes() {
@@ -47,6 +61,16 @@ function AppRoutes() {
       <Route path="/conferencia" element={<ProtectedRoute><Conferences /></ProtectedRoute>} />
       <Route path="/importacao" element={<ProtectedRoute><ImportExport /></ProtectedRoute>} />
       <Route path="/usuarios" element={<ProtectedRoute><UsersManagement /></ProtectedRoute>} />
+
+      {/* Estoque */}
+      <Route path="/estoque-geral" element={<ProtectedRoute><StockOverview /></ProtectedRoute>} />
+      <Route path="/estoque-movimentacoes" element={<ProtectedRoute><StockMovements /></ProtectedRoute>} />
+      <Route path="/estoque-inventario" element={<ProtectedRoute><StockInventory /></ProtectedRoute>} />
+      <Route path="/estoque-etiquetas" element={<ProtectedRoute><StockLabels /></ProtectedRoute>} />
+      <Route path="/estoque-enderecos" element={<ProtectedRoute><StockLocations /></ProtectedRoute>} />
+      <Route path="/estoque-relatorios" element={<ProtectedRoute><StockReports /></ProtectedRoute>} />
+      <Route path="/estoque-etiquetas/imprimir" element={<BarePrint><StockLabelsPrint /></BarePrint>} />
+
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
