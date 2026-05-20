@@ -94,15 +94,49 @@ export default function Receiving() {
     const inv = invoices.find(i => i.id === selectedInvoiceId);
 
     try {
-      await supabase.from('receiving_entries').insert({
+      const { data: entryData, error: entryErr } = await supabase.from('receiving_entries').insert({
         invoice_item_id: selectedItemId, invoice_id: selectedInvoiceId, packages, bars_per_package: barsPerPackage,
         total_bars: totalBarsCalc, created_by: user.id, return_invoice_number: returnInvoiceNumber.trim(), is_scrap: isScrap,
-      } as any);
+      } as any).select().single();
+      if (entryErr) throw entryErr;
 
       const newReceived = item.received_quantity + totalBarsCalc;
       const newPending = item.bar_quantity - newReceived;
       await supabase.from('invoice_items').update({ received_quantity: newReceived, pending_quantity: Math.max(0, newPending) }).eq('id', selectedItemId);
       await updateInvoiceStatus(selectedInvoiceId, selectedItemId, newReceived, newPending);
+
+      // Gerar pacotes no estoque (apenas para recebimento normal, não sucata)
+      if (!isScrap && entryData) {
+        const { data: profileData } = await supabase.from('profiles').select('full_name, email').eq('user_id', user.id).maybeSingle();
+        const userName = profileData?.full_name || profileData?.email || '';
+        const pkgRows = Array.from({ length: packages }).map(() => ({
+          catalog_item_id: item.catalog_item_id,
+          item_name: item.item_name,
+          size_meters: Number(item.size_meters),
+          color: item.color as string,
+          bars_quantity: barsPerPackage,
+          invoice_id: selectedInvoiceId,
+          invoice_number: inv?.invoice_number || '',
+          shipment_invoice_number: (inv as any)?.shipment_invoice_number || returnInvoiceNumber.trim(),
+          company: inv?.company || '',
+          painting_company: inv?.painting_company || '',
+          received_by: user.id,
+          received_by_name: userName,
+          receiving_entry_id: entryData.id,
+        }));
+        const { data: createdPkgs } = await supabase.from('stock_packages' as any).insert(pkgRows).select();
+        if (createdPkgs && createdPkgs.length) {
+          await supabase.from('stock_movements' as any).insert(
+            createdPkgs.map((p: any) => ({
+              package_id: p.id, movement_type: 'entrada', bars_quantity: p.bars_quantity,
+              item_name: p.item_name, size_meters: p.size_meters, color: p.color,
+              to_location: p.location, reason: 'Entrada por recebimento',
+              reference: `NF ${inv?.invoice_number}`,
+              user_id: user.id, user_name: userName,
+            }))
+          );
+        }
+      }
 
       const label = isScrap ? 'sucateadas' : 'recebidas';
       toast.success(`${totalBarsCalc} barras ${label} com sucesso!`);
