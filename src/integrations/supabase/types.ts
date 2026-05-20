@@ -464,6 +464,255 @@ export type Database = {
         }
         Relationships: []
       }
+      stock_inventories: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          created_by_name: string
+          filter_color: string | null
+          filter_location: string | null
+          finished_at: string | null
+          id: string
+          name: string
+          notes: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          filter_color?: string | null
+          filter_location?: string | null
+          finished_at?: string | null
+          id?: string
+          name?: string
+          notes?: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          created_by_name?: string
+          filter_color?: string | null
+          filter_location?: string | null
+          finished_at?: string | null
+          id?: string
+          name?: string
+          notes?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      stock_inventory_items: {
+        Row: {
+          barcode: string
+          color: string
+          counted_bars: number
+          created_at: string
+          divergence: number
+          expected_bars: number
+          id: string
+          inventory_id: string
+          item_name: string
+          location: string
+          package_id: string | null
+          size_meters: number
+        }
+        Insert: {
+          barcode?: string
+          color?: string
+          counted_bars?: number
+          created_at?: string
+          divergence?: number
+          expected_bars?: number
+          id?: string
+          inventory_id: string
+          item_name?: string
+          location?: string
+          package_id?: string | null
+          size_meters?: number
+        }
+        Update: {
+          barcode?: string
+          color?: string
+          counted_bars?: number
+          created_at?: string
+          divergence?: number
+          expected_bars?: number
+          id?: string
+          inventory_id?: string
+          item_name?: string
+          location?: string
+          package_id?: string | null
+          size_meters?: number
+        }
+        Relationships: []
+      }
+      stock_locations: {
+        Row: {
+          code: string
+          created_at: string
+          description: string
+          id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          description?: string
+          id?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          description?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      stock_movements: {
+        Row: {
+          bars_quantity: number
+          color: string
+          created_at: string
+          from_location: string
+          id: string
+          item_name: string
+          movement_type: string
+          package_id: string | null
+          reason: string
+          reference: string
+          sector: string
+          size_meters: number
+          to_location: string
+          user_id: string | null
+          user_name: string
+        }
+        Insert: {
+          bars_quantity?: number
+          color?: string
+          created_at?: string
+          from_location?: string
+          id?: string
+          item_name?: string
+          movement_type: string
+          package_id?: string | null
+          reason?: string
+          reference?: string
+          sector?: string
+          size_meters?: number
+          to_location?: string
+          user_id?: string | null
+          user_name?: string
+        }
+        Update: {
+          bars_quantity?: number
+          color?: string
+          created_at?: string
+          from_location?: string
+          id?: string
+          item_name?: string
+          movement_type?: string
+          package_id?: string | null
+          reason?: string
+          reference?: string
+          sector?: string
+          size_meters?: number
+          to_location?: string
+          user_id?: string | null
+          user_name?: string
+        }
+        Relationships: []
+      }
+      stock_packages: {
+        Row: {
+          barcode: string
+          bars_quantity: number
+          catalog_item_id: string | null
+          color: string
+          company: string
+          created_at: string
+          id: string
+          invoice_id: string | null
+          invoice_number: string
+          item_name: string
+          label_printed_at: string | null
+          location: string
+          notes: string
+          painting_company: string
+          received_at: string
+          received_by: string | null
+          received_by_name: string
+          receiving_entry_id: string | null
+          released_at: string | null
+          released_by: string | null
+          released_by_name: string | null
+          released_reason: string | null
+          released_sector: string | null
+          shipment_invoice_number: string
+          size_meters: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          barcode?: string
+          bars_quantity: number
+          catalog_item_id?: string | null
+          color: string
+          company?: string
+          created_at?: string
+          id?: string
+          invoice_id?: string | null
+          invoice_number?: string
+          item_name: string
+          label_printed_at?: string | null
+          location?: string
+          notes?: string
+          painting_company?: string
+          received_at?: string
+          received_by?: string | null
+          received_by_name?: string
+          receiving_entry_id?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          released_by_name?: string | null
+          released_reason?: string | null
+          released_sector?: string | null
+          shipment_invoice_number?: string
+          size_meters: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          barcode?: string
+          bars_quantity?: number
+          catalog_item_id?: string | null
+          color?: string
+          company?: string
+          created_at?: string
+          id?: string
+          invoice_id?: string | null
+          invoice_number?: string
+          item_name?: string
+          label_printed_at?: string | null
+          location?: string
+          notes?: string
+          painting_company?: string
+          received_at?: string
+          received_by?: string | null
+          received_by_name?: string
+          receiving_entry_id?: string | null
+          released_at?: string | null
+          released_by?: string | null
+          released_by_name?: string | null
+          released_reason?: string | null
+          released_sector?: string | null
+          shipment_invoice_number?: string
+          size_meters?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -487,6 +736,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      generate_stock_barcode: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
