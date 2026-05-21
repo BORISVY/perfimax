@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { Plus, Trash2, Edit, Eye, Printer, Package, Filter } from 'lucide-react';
+import { Plus, Trash2, Edit, Eye, Printer, Package, Filter, CheckCircle2, RotateCcw } from 'lucide-react';
 import { formatDateBR } from '@/lib/dateUtils';
 
 const PAINT_COLORS = [
@@ -203,6 +203,14 @@ export default function Conferences() {
     fetchAll();
   };
 
+  const toggleConferenceStatus = async (conf: any) => {
+    const newStatus = conf.status === 'concluida' ? 'pendente' : 'concluida';
+    const { error } = await supabase.from('conferences').update({ status: newStatus }).eq('id', conf.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(newStatus === 'concluida' ? 'Conferência concluída' : 'Conferência reaberta');
+    fetchAll();
+  };
+
   const getSizesForItem = (catId: string) => catalogItems.find(c => c.id === catId)?.item_sizes || [];
 
   const filtered = conferences.filter(c => {
@@ -355,12 +363,17 @@ export default function Conferences() {
                       <TableCell className="text-xs max-w-[160px] truncate">{s.palletNames}</TableCell>
                       <TableCell>{s.totalBars}</TableCell>
                       <TableCell>{c.color_count}</TableCell>
-                      <TableCell><Badge variant={c.status === 'gerada' ? 'default' : 'secondary'}>{c.status}</Badge></TableCell>
+                      <TableCell><Badge variant={c.status === 'concluida' ? 'default' : c.status === 'gerada' ? 'default' : 'secondary'}>{c.status}</Badge></TableCell>
                       <TableCell className="text-right space-x-1">
-                        <Button size="icon" variant="ghost" onClick={() => setViewing(c)}><Eye className="h-4 w-4" /></Button>
-                        <Button size="icon" variant="ghost" onClick={() => openEdit(c)}><Edit className="h-4 w-4" /></Button>
-                        <Button size="icon" variant="ghost" onClick={() => setPrinting(c)}><Printer className="h-4 w-4" /></Button>
-                        <Button size="icon" variant="ghost" onClick={() => deleteConference(c.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                        <Button size="icon" variant="ghost" onClick={() => setViewing(c)} title="Visualizar"><Eye className="h-4 w-4" /></Button>
+                        <Button size="icon" variant="ghost" onClick={() => openEdit(c)} title="Editar"><Edit className="h-4 w-4" /></Button>
+                        <Button size="icon" variant="ghost" onClick={() => setPrinting(c)} title="Imprimir"><Printer className="h-4 w-4" /></Button>
+                        <Button size="icon" variant="ghost" onClick={() => toggleConferenceStatus(c)} title={c.status === 'concluida' ? 'Reabrir' : 'Concluir'}>
+                          {c.status === 'concluida'
+                            ? <RotateCcw className="h-4 w-4 text-amber-600" />
+                            : <CheckCircle2 className="h-4 w-4 text-green-600" />}
+                        </Button>
+                        <Button size="icon" variant="ghost" onClick={() => deleteConference(c.id)} title="Excluir"><Trash2 className="h-4 w-4 text-destructive" /></Button>
                       </TableCell>
                     </TableRow>
                   );
