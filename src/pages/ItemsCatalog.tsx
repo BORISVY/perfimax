@@ -188,7 +188,7 @@ export default function ItemsCatalog() {
                 <TableHead>Extrusora</TableHead>
                 <TableHead>Peso Teórico</TableHead>
                 <TableHead>Tamanhos</TableHead>
-                {isAdmin && <TableHead className="text-right">Ações</TableHead>}
+                <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -208,18 +208,154 @@ export default function ItemsCatalog() {
                       ))}
                     </div>
                   </TableCell>
-                  {isAdmin && (
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit className="h-4 w-4" /></Button>
-                      <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id)} className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
-                    </TableCell>
-                  )}
+                  <TableCell className="text-right">
+                    <Button variant="ghost" size="icon" onClick={() => openView(item)} title="Visualizar"><Eye className="h-4 w-4" /></Button>
+                    {isAdmin && <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit className="h-4 w-4" /></Button>}
+                    {isAdmin && <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id)} className="text-destructive"><Trash2 className="h-4 w-4" /></Button>}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
+
+      {/* View item dialog */}
+      <Dialog open={!!viewingItem} onOpenChange={v => { if (!v) { setViewingItem(null); setColorDetail(null); } }}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{viewingItem?.name}</DialogTitle></DialogHeader>
+          {viewingItem && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
+                <div><strong>Extrusora:</strong> {viewingItem.extrusora || '-'}</div>
+                <div><strong>Peso teórico:</strong> {Number(viewingItem.theoretical_weight).toFixed(4)} kg/m</div>
+                <div className="col-span-2"><strong>Tamanhos:</strong> {viewingItem.item_sizes.map(s => Number(s.size_meters).toFixed(3) + 'm').join(', ') || '-'}</div>
+              </div>
+
+              <Card>
+                <CardHeader className="pb-2"><CardTitle className="text-base">Em estoque por cor</CardTitle></CardHeader>
+                <CardContent className="p-3">
+                  <div className="flex flex-wrap gap-2">
+                    {PAINT_COLORS.map(c => (
+                      <button key={c.value}
+                        onClick={() => openColorDetail('stock', c.value)}
+                        disabled={!stockByColor[c.value]}
+                        className="px-3 py-2 rounded-md border bg-card hover:bg-accent text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                        <div className="font-medium">{c.label}</div>
+                        <div className="font-bold text-lg">{stockByColor[c.value] || 0}</div>
+                      </button>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-2"><CardTitle className="text-base">Na pintura (pendente) por cor</CardTitle></CardHeader>
+                <CardContent className="p-3">
+                  <div className="flex flex-wrap gap-2">
+                    {PAINT_COLORS.map(c => (
+                      <button key={c.value}
+                        onClick={() => openColorDetail('pintura', c.value)}
+                        disabled={!pintByColor[c.value]}
+                        className="px-3 py-2 rounded-md border bg-card hover:bg-accent text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                        <div className="font-medium">{c.label}</div>
+                        <div className="font-bold text-lg">{pintByColor[c.value] || 0}</div>
+                      </button>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              {colorDetail && (
+                <Card>
+                  <CardHeader className="pb-2 flex flex-row items-center justify-between">
+                    <CardTitle className="text-base">
+                      {colorDetail.kind === 'stock' ? 'Estoque' : 'Pintura'} — {colorLabel(colorDetail.color)} ({colorDetail.rows.reduce((s, r) => s + (r.qty || 0), 0)} barras)
+                    </CardTitle>
+                    <Button variant="ghost" size="sm" onClick={() => setColorDetail(null)}>Fechar</Button>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader><TableRow>
+                        <TableHead>{colorDetail.kind === 'stock' ? 'NF' : 'NF'}</TableHead>
+                        <TableHead>Empresa</TableHead>
+                        <TableHead>Pintura</TableHead>
+                        <TableHead>Tamanho</TableHead>
+                        <TableHead className="text-right">Barras</TableHead>
+                        <TableHead>Data</TableHead>
+                      </TableRow></TableHeader>
+                      <TableBody>
+                        {colorDetail.rows.length === 0
+                          ? <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-4">Sem registros</TableCell></TableRow>
+                          : colorDetail.rows.map((r, i) => (
+                          <TableRow key={i}>
+                            <TableCell>{r.invoice_number}</TableCell>
+                            <TableCell>{r.company}</TableCell>
+                            <TableCell>{r.painting_company}</TableCell>
+                            <TableCell>{Number(r.size_meters).toFixed(3)}m</TableCell>
+                            <TableCell className="text-right font-bold">{r.qty}</TableCell>
+                            <TableCell className="text-xs">{r.date ? formatDateBR(r.date) : '-'}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
+
+  async function openView(item: CatalogItem) {
+    setViewingItem(item);
+    setColorDetail(null);
+
+    // Stock: stock_packages em_estoque grouped by color
+    const { data: pkgs } = await supabase.from('stock_packages' as any)
+      .select('color, bars_quantity').eq('catalog_item_id', item.id).eq('status', 'em_estoque');
+    const sMap: Record<string, number> = {};
+    (pkgs || []).forEach((p: any) => { sMap[p.color] = (sMap[p.color] || 0) + (p.bars_quantity || 0); });
+    setStockByColor(sMap);
+
+    // Pintura: invoice_items with pending > 0
+    const { data: inv } = await supabase.from('invoice_items')
+      .select('color, pending_quantity').eq('catalog_item_id', item.id).gt('pending_quantity', 0);
+    const pMap: Record<string, number> = {};
+    (inv || []).forEach((i: any) => { pMap[i.color] = (pMap[i.color] || 0) + (i.pending_quantity || 0); });
+    setPintByColor(pMap);
+  }
+
+  async function openColorDetail(kind: 'stock' | 'pintura', color: string) {
+    if (!viewingItem) return;
+    if (kind === 'stock') {
+      const { data } = await supabase.from('stock_packages' as any)
+        .select('invoice_number, company, painting_company, size_meters, bars_quantity, received_at')
+        .eq('catalog_item_id', viewingItem.id).eq('status', 'em_estoque').eq('color', color);
+      // Group by invoice/size
+      const map = new Map<string, any>();
+      (data || []).forEach((r: any) => {
+        const k = `${r.invoice_number}|${r.size_meters}`;
+        const cur = map.get(k) || { invoice_number: r.invoice_number, company: r.company, painting_company: r.painting_company, size_meters: r.size_meters, qty: 0, date: r.received_at };
+        cur.qty += r.bars_quantity || 0;
+        map.set(k, cur);
+      });
+      setColorDetail({ kind, color, rows: Array.from(map.values()) });
+    } else {
+      const { data } = await supabase.from('invoice_items')
+        .select('size_meters, pending_quantity, invoices(invoice_number, company, painting_company, invoice_date)')
+        .eq('catalog_item_id', viewingItem.id).eq('color', color as any).gt('pending_quantity', 0);
+      const rows = (data || []).map((r: any) => ({
+        invoice_number: r.invoices?.invoice_number,
+        company: r.invoices?.company,
+        painting_company: r.invoices?.painting_company,
+        size_meters: r.size_meters,
+        qty: r.pending_quantity,
+        date: r.invoices?.invoice_date,
+      }));
+      setColorDetail({ kind, color, rows });
+    }
+  }
 }
