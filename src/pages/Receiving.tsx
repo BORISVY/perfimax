@@ -172,10 +172,17 @@ export default function Receiving() {
     const diff = newTotal - oldTotal;
 
     try {
-      // Validate edit doesn't exceed available
       const { data: item } = await supabase.from('invoice_items').select('*').eq('id', editingEntry.invoice_item_id).single();
       if (item && diff > 0 && diff > item.pending_quantity) {
         toast.error(`Quantidade excede o pendente! Máximo adicional: ${item.pending_quantity} barras.`);
+        return;
+      }
+
+      const { data: existingPkgs } = await supabase.from('stock_packages' as any)
+        .select('id, status').eq('receiving_entry_id', editingEntry.id);
+      const released = (existingPkgs || []).filter((p: any) => p.status !== 'em_estoque');
+      if (released.length > 0 && !editingEntry.is_scrap) {
+        toast.error(`Não é possível editar: ${released.length} pacote(s) deste recebimento já foram baixados/movimentados.`);
         return;
       }
 
@@ -186,7 +193,46 @@ export default function Receiving() {
         await supabase.from('invoice_items').update({ received_quantity: Math.max(0, newReceived), pending_quantity: Math.max(0, newPending) }).eq('id', item.id);
         await updateInvoiceStatus(editingEntry.invoice_id, item.id, Math.max(0, newReceived), Math.max(0, newPending));
       }
-      toast.success('Lançamento atualizado com sucesso!');
+
+      // Regenerate stock packages: delete old in-stock packages + their movements, recreate
+      const oldIds = (existingPkgs || []).map((p: any) => p.id);
+      if (oldIds.length > 0) {
+        await supabase.from('stock_movements' as any).delete().in('package_id', oldIds);
+        await supabase.from('stock_packages' as any).delete().in('id', oldIds);
+      }
+      if (!editIsScrap && item && user) {
+        const { data: inv } = await supabase.from('invoices').select('*').eq('id', editingEntry.invoice_id).maybeSingle();
+        const { data: prof } = await supabase.from('profiles').select('full_name, email').eq('user_id', user.id).maybeSingle();
+        const uName = prof?.full_name || prof?.email || '';
+        const rows = Array.from({ length: editPackages }).map(() => ({
+          catalog_item_id: item.catalog_item_id,
+          item_name: item.item_name,
+          size_meters: Number(item.size_meters),
+          color: item.color as string,
+          bars_quantity: editBarsPerPackage,
+          invoice_id: editingEntry.invoice_id,
+          invoice_number: inv?.invoice_number || '',
+          shipment_invoice_number: (inv as any)?.shipment_invoice_number || editReturnInvoice,
+          company: inv?.company || '',
+          painting_company: inv?.painting_company || '',
+          received_by: user.id,
+          received_by_name: uName,
+          receiving_entry_id: editingEntry.id,
+        }));
+        const { data: created } = await supabase.from('stock_packages' as any).insert(rows).select();
+        if (created?.length) {
+          await supabase.from('stock_movements' as any).insert(
+            created.map((p: any) => ({
+              package_id: p.id, movement_type: 'entrada', bars_quantity: p.bars_quantity,
+              item_name: p.item_name, size_meters: p.size_meters, color: p.color,
+              to_location: p.location, reason: 'Recriado por edição de recebimento',
+              reference: `NF ${inv?.invoice_number}`, user_id: user.id, user_name: uName,
+            }))
+          );
+        }
+      }
+
+      toast.success('Lançamento atualizado. Pacotes/movimentos sincronizados.');
       logActivity({ action: 'Editou', screen: 'Recebimentos', details: `Lançamento editado - NF ${editingEntry.invoices?.invoice_number}, Item: ${editingEntry.invoice_items?.item_name}, ${oldTotal}→${newTotal} barras`, referenceId: editingEntry.id });
       setEditingEntry(null);
       fetchHistory();
@@ -197,9 +243,24 @@ export default function Receiving() {
   };
 
   const handleDeleteEntry = async (entry: any) => {
-    if (!confirm(`Excluir este lançamento de ${entry.total_bars} barras? A quantidade voltará para o pendente da nota.`)) return;
+    if (!confirm(`Excluir este lançamento de ${entry.total_bars} barras? A quantidade voltará para o pendente da nota e os pacotes gerados em estoque serão removidos.`)) return;
     try {
+      const { data: existingPkgs } = await supabase.from('stock_packages' as any)
+        .select('id, status').eq('receiving_entry_id', entry.id);
+      const released = (existingPkgs || []).filter((p: any) => p.status !== 'em_estoque');
+      if (released.length > 0) {
+        toast.error(`Não é possível excluir: ${released.length} pacote(s) deste recebimento já foram baixados/movimentados.`);
+        return;
+      }
+
       const { data: item } = await supabase.from('invoice_items').select('*').eq('id', entry.invoice_item_id).single();
+
+      const oldIds = (existingPkgs || []).map((p: any) => p.id);
+      if (oldIds.length > 0) {
+        await supabase.from('stock_movements' as any).delete().in('package_id', oldIds);
+        await supabase.from('stock_packages' as any).delete().in('id', oldIds);
+      }
+
       await supabase.from('receiving_entries').delete().eq('id', entry.id);
       if (item) {
         const newReceived = Math.max(0, (item.received_quantity || 0) - entry.total_bars);
@@ -207,7 +268,7 @@ export default function Receiving() {
         await supabase.from('invoice_items').update({ received_quantity: newReceived, pending_quantity: newPending }).eq('id', item.id);
         await updateInvoiceStatus(entry.invoice_id, item.id, newReceived, newPending);
       }
-      toast.success('Lançamento excluído. Quantidade devolvida ao pendente.');
+      toast.success('Lançamento excluído. Pacotes em estoque removidos.');
       logActivity({ action: 'Excluiu', screen: 'Recebimentos', details: `Lançamento excluído - NF ${entry.invoices?.invoice_number}, Item: ${entry.invoice_items?.item_name}, ${entry.total_bars} barras`, referenceId: entry.id });
       fetchHistory();
       fetchInvoices();
