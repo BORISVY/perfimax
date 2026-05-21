@@ -8,7 +8,17 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Plus, Edit, Trash2, Ruler } from 'lucide-react';
+import { Plus, Edit, Trash2, Ruler, Eye } from 'lucide-react';
+import { formatDateBR } from '@/lib/dateUtils';
+
+const PAINT_COLORS = [
+  { value: 'branca', label: 'Branca' },
+  { value: 'preta', label: 'Preta' },
+  { value: 'amadeirado', label: 'Amadeirado' },
+  { value: 'natural', label: 'Natural' },
+  { value: 'preto_microtexturizado', label: 'Preto Micro.' },
+];
+const colorLabel = (v: string) => PAINT_COLORS.find(c => c.value === v)?.label || v;
 
 interface CatalogItem {
   id: string;
