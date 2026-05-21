@@ -37,6 +37,12 @@ export default function ItemsCatalog() {
   const [sizes, setSizes] = useState<string[]>([]);
   const [search, setSearch] = useState('');
 
+  // View dialog
+  const [viewingItem, setViewingItem] = useState<CatalogItem | null>(null);
+  const [stockByColor, setStockByColor] = useState<Record<string, number>>({});
+  const [pintByColor, setPintByColor] = useState<Record<string, number>>({});
+  const [colorDetail, setColorDetail] = useState<{ kind: 'stock' | 'pintura'; color: string; rows: any[] } | null>(null);
+
   useEffect(() => {
     fetchItems();
   }, []);
