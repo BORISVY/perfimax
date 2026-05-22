@@ -37,9 +37,8 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 }
 
 function BarePrint({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
-  if (loading) return null;
-  if (!user) return <Navigate to="/login" replace />;
+  const { loading } = useAuth();
+  if (loading) return <div className="p-8 text-sm text-muted-foreground">Carregando etiquetas...</div>;
   return <>{children}</>;
 }
 

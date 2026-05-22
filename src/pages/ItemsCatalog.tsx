@@ -11,14 +11,7 @@ import { toast } from 'sonner';
 import { Plus, Edit, Trash2, Ruler, Eye } from 'lucide-react';
 import { formatDateBR } from '@/lib/dateUtils';
 
-const PAINT_COLORS = [
-  { value: 'branca', label: 'Branca' },
-  { value: 'preta', label: 'Preta' },
-  { value: 'amadeirado', label: 'Amadeirado' },
-  { value: 'natural', label: 'Natural' },
-  { value: 'preto_microtexturizado', label: 'Preto Micro.' },
-];
-const colorLabel = (v: string) => PAINT_COLORS.find(c => c.value === v)?.label || v;
+import { PAINT_COLORS, colorLabel } from '@/lib/stockColors';
 
 interface CatalogItem {
   id: string;
@@ -240,7 +233,7 @@ export default function ItemsCatalog() {
                       <button key={c.value}
                         onClick={() => openColorDetail('stock', c.value)}
                         disabled={!stockByColor[c.value]}
-                        className="px-3 py-2 rounded-md border bg-card hover:bg-accent text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                        className={`px-3 py-2 rounded-md border text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 ${c.bg} ${c.text}`}>
                         <div className="font-medium">{c.label}</div>
                         <div className="font-bold text-lg">{stockByColor[c.value] || 0}</div>
                       </button>
@@ -257,7 +250,7 @@ export default function ItemsCatalog() {
                       <button key={c.value}
                         onClick={() => openColorDetail('pintura', c.value)}
                         disabled={!pintByColor[c.value]}
-                        className="px-3 py-2 rounded-md border bg-card hover:bg-accent text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                        className={`px-3 py-2 rounded-md border text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 ${c.bg} ${c.text}`}>
                         <div className="font-medium">{c.label}</div>
                         <div className="font-bold text-lg">{pintByColor[c.value] || 0}</div>
                       </button>
@@ -342,7 +335,11 @@ export default function ItemsCatalog() {
         cur.qty += r.bars_quantity || 0;
         map.set(k, cur);
       });
-      setColorDetail({ kind, color, rows: Array.from(map.values()) });
+      const rows = Array.from(map.values()).sort((a, b) =>
+        Number(a.size_meters) - Number(b.size_meters) ||
+        new Date(a.date).getTime() - new Date(b.date).getTime()
+      );
+      setColorDetail({ kind, color, rows });
     } else {
       const { data } = await supabase.from('invoice_items')
         .select('size_meters, pending_quantity, invoices(invoice_number, company, painting_company, invoice_date)')
@@ -354,7 +351,10 @@ export default function ItemsCatalog() {
         size_meters: r.size_meters,
         qty: r.pending_quantity,
         date: r.invoices?.invoice_date,
-      }));
+      })).sort((a, b) =>
+        Number(a.size_meters) - Number(b.size_meters) ||
+        new Date(a.date || 0).getTime() - new Date(b.date || 0).getTime()
+      );
       setColorDetail({ kind, color, rows });
     }
   }
