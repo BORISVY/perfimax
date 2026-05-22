@@ -335,7 +335,11 @@ export default function ItemsCatalog() {
         cur.qty += r.bars_quantity || 0;
         map.set(k, cur);
       });
-      setColorDetail({ kind, color, rows: Array.from(map.values()) });
+      const rows = Array.from(map.values()).sort((a, b) =>
+        Number(a.size_meters) - Number(b.size_meters) ||
+        new Date(a.date).getTime() - new Date(b.date).getTime()
+      );
+      setColorDetail({ kind, color, rows });
     } else {
       const { data } = await supabase.from('invoice_items')
         .select('size_meters, pending_quantity, invoices(invoice_number, company, painting_company, invoice_date)')
@@ -347,7 +351,10 @@ export default function ItemsCatalog() {
         size_meters: r.size_meters,
         qty: r.pending_quantity,
         date: r.invoices?.invoice_date,
-      }));
+      })).sort((a, b) =>
+        Number(a.size_meters) - Number(b.size_meters) ||
+        new Date(a.date || 0).getTime() - new Date(b.date || 0).getTime()
+      );
       setColorDetail({ kind, color, rows });
     }
   }
