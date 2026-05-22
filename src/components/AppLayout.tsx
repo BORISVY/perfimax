@@ -14,7 +14,7 @@ type NavModule = { id: string; label: string; icon: any; adminOnly?: boolean; ch
 
 const modules: NavModule[] = [
   { id: 'itens', label: 'Itens', icon: Layers, children: [
-    { path: '/cadastro', label: 'Cadastro de Itens', icon: Settings, adminOnly: true },
+    { path: '/cadastro', label: 'Cadastro de Itens', icon: Settings },
     { path: '/estoque', label: 'Resumo de Itens', icon: Package },
   ]},
   { id: 'notas', label: 'Notas Fiscais', icon: FileText, children: [
