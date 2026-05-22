@@ -11,14 +11,7 @@ import { toast } from 'sonner';
 import { Plus, Edit, Trash2, Ruler, Eye } from 'lucide-react';
 import { formatDateBR } from '@/lib/dateUtils';
 
-const PAINT_COLORS = [
-  { value: 'branca', label: 'Branca' },
-  { value: 'preta', label: 'Preta' },
-  { value: 'amadeirado', label: 'Amadeirado' },
-  { value: 'natural', label: 'Natural' },
-  { value: 'preto_microtexturizado', label: 'Preto Micro.' },
-];
-const colorLabel = (v: string) => PAINT_COLORS.find(c => c.value === v)?.label || v;
+import { PAINT_COLORS, colorLabel } from '@/lib/stockColors';
 
 interface CatalogItem {
   id: string;
