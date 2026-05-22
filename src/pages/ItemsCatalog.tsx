@@ -233,7 +233,7 @@ export default function ItemsCatalog() {
                       <button key={c.value}
                         onClick={() => openColorDetail('stock', c.value)}
                         disabled={!stockByColor[c.value]}
-                        className="px-3 py-2 rounded-md border bg-card hover:bg-accent text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                        className={`px-3 py-2 rounded-md border text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 ${c.bg} ${c.text}`}>
                         <div className="font-medium">{c.label}</div>
                         <div className="font-bold text-lg">{stockByColor[c.value] || 0}</div>
                       </button>
@@ -250,7 +250,7 @@ export default function ItemsCatalog() {
                       <button key={c.value}
                         onClick={() => openColorDetail('pintura', c.value)}
                         disabled={!pintByColor[c.value]}
-                        className="px-3 py-2 rounded-md border bg-card hover:bg-accent text-sm disabled:opacity-40 disabled:cursor-not-allowed">
+                        className={`px-3 py-2 rounded-md border text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 ${c.bg} ${c.text}`}>
                         <div className="font-medium">{c.label}</div>
                         <div className="font-bold text-lg">{pintByColor[c.value] || 0}</div>
                       </button>
