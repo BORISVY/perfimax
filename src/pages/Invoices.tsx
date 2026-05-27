@@ -734,9 +734,10 @@ export default function Invoices() {
                     const colorLabel = PAINT_COLORS.find(c => c.value === item.color)?.label || '';
                     return item.item_name.toLowerCase().includes(f) || colorLabel.toLowerCase().includes(f);
                   }).slice().sort((a, b) => {
-                    const aOpen = Number(a.pending_quantity) > 0 ? 0 : 1;
-                    const bOpen = Number(b.pending_quantity) > 0 ? 0 : 1;
-                    if (aOpen !== bOpen) return aOpen - bOpen;
+                    const colorA = PAINT_COLORS.find(c => c.value === a.color)?.label || a.color;
+                    const colorB = PAINT_COLORS.find(c => c.value === b.color)?.label || b.color;
+                    const colorCompare = colorA.localeCompare(colorB, 'pt-BR');
+                    if (colorCompare !== 0) return colorCompare;
                     return a.item_name.localeCompare(b.item_name, 'pt-BR');
                   }).map(item => (
                     <TableRow key={item.id}>
