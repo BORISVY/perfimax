@@ -198,6 +198,28 @@ export default function ItemsCatalog() {
                       </div>
                     ))}
                   </div>
+                  <div className="space-y-2">
+                    <Label>Desenho Técnico (opcional)</Label>
+                    <div onPaste={handlePasteImage} tabIndex={0}
+                      className="border-2 border-dashed rounded-md p-3 text-center text-xs text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary">
+                      Clique aqui e cole (Ctrl+V) uma imagem, ou selecione um arquivo abaixo.
+                    </div>
+                    <Input type="file" accept="image/*" onChange={handleFileSelect} />
+                    {(drawingPreview || existingDrawingPath) && (
+                      <div className="relative inline-block">
+                        {drawingPreview ? (
+                          <img src={drawingPreview} alt="Desenho" className="max-h-40 rounded border" />
+                        ) : existingDrawingPath ? (
+                          <p className="text-xs text-muted-foreground">Imagem salva. Selecione uma nova para substituir.</p>
+                        ) : null}
+                        {drawingPreview && (
+                          <Button variant="ghost" size="icon" type="button" onClick={() => { setDrawingFile(null); setDrawingPreview(null); }} className="absolute top-1 right-1 h-6 w-6 bg-destructive text-destructive-foreground">
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                   <Button onClick={handleSave} className="w-full">{editingItem ? 'Atualizar' : 'Cadastrar'}</Button>
                 </div>
               </DialogContent>
