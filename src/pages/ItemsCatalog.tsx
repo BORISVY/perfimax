@@ -50,42 +50,46 @@ export default function ItemsCatalog() {
     if (data) setItems(data as CatalogItem[]);
   };
 
+  const uploadDrawing = async (itemId: string, file: File): Promise<string | null> => {
+    const ext = file.name.split('.').pop() || 'png';
+    const path = `${itemId}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from('item-images').upload(path, file, { upsert: true, contentType: file.type });
+    if (error) { toast.error('Erro ao enviar imagem: ' + error.message); return null; }
+    return path;
+  };
+
   const handleSave = async () => {
     try {
       const validSizes = sizes.filter(s => s.trim() !== '' && Number(s) > 0);
 
+      let itemId = editingItem?.id;
       if (editingItem) {
         await supabase.from('items_catalog').update({
-          name: form.name,
-          extrusora: form.extrusora,
-          theoretical_weight: form.theoretical_weight,
+          name: form.name, extrusora: form.extrusora, theoretical_weight: form.theoretical_weight,
         }).eq('id', editingItem.id);
-
-        // Delete old sizes, re-insert
         await supabase.from('item_sizes').delete().eq('item_id', editingItem.id);
         if (validSizes.length > 0) {
-          await supabase.from('item_sizes').insert(
-            validSizes.map(s => ({ item_id: editingItem.id, size_meters: Number(s) }))
-          );
+          await supabase.from('item_sizes').insert(validSizes.map(s => ({ item_id: editingItem.id, size_meters: Number(s) })));
         }
-        toast.success('Item atualizado!');
       } else {
         const { data, error } = await supabase.from('items_catalog').insert({
-          name: form.name,
-          extrusora: form.extrusora,
-          theoretical_weight: form.theoretical_weight,
+          name: form.name, extrusora: form.extrusora, theoretical_weight: form.theoretical_weight,
         }).select().single();
-
         if (error) throw error;
-
+        itemId = data.id;
         if (validSizes.length > 0) {
-          await supabase.from('item_sizes').insert(
-            validSizes.map(s => ({ item_id: data.id, size_meters: Number(s) }))
-          );
+          await supabase.from('item_sizes').insert(validSizes.map(s => ({ item_id: data.id, size_meters: Number(s) })));
         }
-        toast.success('Item cadastrado!');
       }
 
+      if (itemId && drawingFile) {
+        const path = await uploadDrawing(itemId, drawingFile);
+        if (path) {
+          await supabase.from('items_catalog').update({ technical_drawing_path: path } as any).eq('id', itemId);
+        }
+      }
+
+      toast.success(editingItem ? 'Item atualizado!' : 'Item cadastrado!');
       resetForm();
       fetchItems();
     } catch (err: any) {
@@ -97,6 +101,9 @@ export default function ItemsCatalog() {
     setEditingItem(item);
     setForm({ name: item.name, extrusora: item.extrusora, theoretical_weight: Number(item.theoretical_weight) });
     setSizes(item.item_sizes.map(s => String(Number(s.size_meters))));
+    setExistingDrawingPath(item.technical_drawing_path || null);
+    setDrawingFile(null);
+    setDrawingPreview(null);
     setIsOpen(true);
   };
 
@@ -111,7 +118,29 @@ export default function ItemsCatalog() {
     setForm({ name: '', extrusora: '', theoretical_weight: 0 });
     setSizes([]);
     setEditingItem(null);
+    setDrawingFile(null);
+    setDrawingPreview(null);
+    setExistingDrawingPath(null);
     setIsOpen(false);
+  };
+
+  const handlePasteImage = (e: React.ClipboardEvent) => {
+    const item = Array.from(e.clipboardData.items).find(i => i.type.startsWith('image/'));
+    if (item) {
+      const file = item.getAsFile();
+      if (file) {
+        setDrawingFile(file);
+        setDrawingPreview(URL.createObjectURL(file));
+      }
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setDrawingFile(file);
+      setDrawingPreview(URL.createObjectURL(file));
+    }
   };
 
   const addSize = () => setSizes([...sizes, '']);
