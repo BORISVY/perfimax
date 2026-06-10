@@ -18,6 +18,7 @@ interface CatalogItem {
   name: string;
   extrusora: string;
   theoretical_weight: number;
+  technical_drawing_path?: string | null;
   item_sizes: { id: string; size_meters: number }[];
 }
 
@@ -29,6 +30,10 @@ export default function ItemsCatalog() {
   const [form, setForm] = useState({ name: '', extrusora: '', theoretical_weight: 0 });
   const [sizes, setSizes] = useState<string[]>([]);
   const [search, setSearch] = useState('');
+  const [drawingFile, setDrawingFile] = useState<File | null>(null);
+  const [drawingPreview, setDrawingPreview] = useState<string | null>(null);
+  const [existingDrawingPath, setExistingDrawingPath] = useState<string | null>(null);
+  const [viewingDrawingUrl, setViewingDrawingUrl] = useState<string | null>(null);
 
   // View dialog
   const [viewingItem, setViewingItem] = useState<CatalogItem | null>(null);
@@ -45,42 +50,46 @@ export default function ItemsCatalog() {
     if (data) setItems(data as CatalogItem[]);
   };
 
+  const uploadDrawing = async (itemId: string, file: File): Promise<string | null> => {
+    const ext = file.name.split('.').pop() || 'png';
+    const path = `${itemId}/${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from('item-images').upload(path, file, { upsert: true, contentType: file.type });
+    if (error) { toast.error('Erro ao enviar imagem: ' + error.message); return null; }
+    return path;
+  };
+
   const handleSave = async () => {
     try {
       const validSizes = sizes.filter(s => s.trim() !== '' && Number(s) > 0);
 
+      let itemId = editingItem?.id;
       if (editingItem) {
         await supabase.from('items_catalog').update({
-          name: form.name,
-          extrusora: form.extrusora,
-          theoretical_weight: form.theoretical_weight,
+          name: form.name, extrusora: form.extrusora, theoretical_weight: form.theoretical_weight,
         }).eq('id', editingItem.id);
-
-        // Delete old sizes, re-insert
         await supabase.from('item_sizes').delete().eq('item_id', editingItem.id);
         if (validSizes.length > 0) {
-          await supabase.from('item_sizes').insert(
-            validSizes.map(s => ({ item_id: editingItem.id, size_meters: Number(s) }))
-          );
+          await supabase.from('item_sizes').insert(validSizes.map(s => ({ item_id: editingItem.id, size_meters: Number(s) })));
         }
-        toast.success('Item atualizado!');
       } else {
         const { data, error } = await supabase.from('items_catalog').insert({
-          name: form.name,
-          extrusora: form.extrusora,
-          theoretical_weight: form.theoretical_weight,
+          name: form.name, extrusora: form.extrusora, theoretical_weight: form.theoretical_weight,
         }).select().single();
-
         if (error) throw error;
-
+        itemId = data.id;
         if (validSizes.length > 0) {
-          await supabase.from('item_sizes').insert(
-            validSizes.map(s => ({ item_id: data.id, size_meters: Number(s) }))
-          );
+          await supabase.from('item_sizes').insert(validSizes.map(s => ({ item_id: data.id, size_meters: Number(s) })));
         }
-        toast.success('Item cadastrado!');
       }
 
+      if (itemId && drawingFile) {
+        const path = await uploadDrawing(itemId, drawingFile);
+        if (path) {
+          await supabase.from('items_catalog').update({ technical_drawing_path: path } as any).eq('id', itemId);
+        }
+      }
+
+      toast.success(editingItem ? 'Item atualizado!' : 'Item cadastrado!');
       resetForm();
       fetchItems();
     } catch (err: any) {
@@ -92,6 +101,9 @@ export default function ItemsCatalog() {
     setEditingItem(item);
     setForm({ name: item.name, extrusora: item.extrusora, theoretical_weight: Number(item.theoretical_weight) });
     setSizes(item.item_sizes.map(s => String(Number(s.size_meters))));
+    setExistingDrawingPath(item.technical_drawing_path || null);
+    setDrawingFile(null);
+    setDrawingPreview(null);
     setIsOpen(true);
   };
 
@@ -106,7 +118,29 @@ export default function ItemsCatalog() {
     setForm({ name: '', extrusora: '', theoretical_weight: 0 });
     setSizes([]);
     setEditingItem(null);
+    setDrawingFile(null);
+    setDrawingPreview(null);
+    setExistingDrawingPath(null);
     setIsOpen(false);
+  };
+
+  const handlePasteImage = (e: React.ClipboardEvent) => {
+    const item = Array.from(e.clipboardData.items).find(i => i.type.startsWith('image/'));
+    if (item) {
+      const file = item.getAsFile();
+      if (file) {
+        setDrawingFile(file);
+        setDrawingPreview(URL.createObjectURL(file));
+      }
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setDrawingFile(file);
+      setDrawingPreview(URL.createObjectURL(file));
+    }
   };
 
   const addSize = () => setSizes([...sizes, '']);
@@ -163,6 +197,28 @@ export default function ItemsCatalog() {
                         </Button>
                       </div>
                     ))}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Desenho Técnico (opcional)</Label>
+                    <div onPaste={handlePasteImage} tabIndex={0}
+                      className="border-2 border-dashed rounded-md p-3 text-center text-xs text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary">
+                      Clique aqui e cole (Ctrl+V) uma imagem, ou selecione um arquivo abaixo.
+                    </div>
+                    <Input type="file" accept="image/*" onChange={handleFileSelect} />
+                    {(drawingPreview || existingDrawingPath) && (
+                      <div className="relative inline-block">
+                        {drawingPreview ? (
+                          <img src={drawingPreview} alt="Desenho" className="max-h-40 rounded border" />
+                        ) : existingDrawingPath ? (
+                          <p className="text-xs text-muted-foreground">Imagem salva. Selecione uma nova para substituir.</p>
+                        ) : null}
+                        {drawingPreview && (
+                          <Button variant="ghost" size="icon" type="button" onClick={() => { setDrawingFile(null); setDrawingPreview(null); }} className="absolute top-1 right-1 h-6 w-6 bg-destructive text-destructive-foreground">
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <Button onClick={handleSave} className="w-full">{editingItem ? 'Atualizar' : 'Cadastrar'}</Button>
                 </div>
@@ -224,6 +280,15 @@ export default function ItemsCatalog() {
                 <div><strong>Peso teórico:</strong> {Number(viewingItem.theoretical_weight).toFixed(4)} kg/m</div>
                 <div className="col-span-2"><strong>Tamanhos:</strong> {viewingItem.item_sizes.map(s => Number(s.size_meters).toFixed(3) + 'm').join(', ') || '-'}</div>
               </div>
+
+              {viewingDrawingUrl && (
+                <Card>
+                  <CardHeader className="pb-2"><CardTitle className="text-base">Desenho Técnico</CardTitle></CardHeader>
+                  <CardContent className="p-3 flex justify-center">
+                    <img src={viewingDrawingUrl} alt="Desenho técnico" className="max-h-96 object-contain rounded border" />
+                  </CardContent>
+                </Card>
+              )}
 
               <Card>
                 <CardHeader className="pb-2"><CardTitle className="text-base">Em estoque por cor</CardTitle></CardHeader>
@@ -305,10 +370,16 @@ export default function ItemsCatalog() {
   async function openView(item: CatalogItem) {
     setViewingItem(item);
     setColorDetail(null);
+    setViewingDrawingUrl(null);
 
-    // Stock: stock_packages em_estoque grouped by color
-    const { data: pkgs } = await supabase.from('stock_packages' as any)
-      .select('color, bars_quantity').eq('catalog_item_id', item.id).eq('status', 'em_estoque');
+    if (item.technical_drawing_path) {
+      const { data } = await supabase.storage.from('item-images').createSignedUrl(item.technical_drawing_path, 3600);
+      if (data?.signedUrl) setViewingDrawingUrl(data.signedUrl);
+    }
+
+    // Stock: from stock_balances grouped by color
+    const { data: pkgs } = await supabase.from('stock_balances' as any)
+      .select('color, bars_quantity').eq('catalog_item_id', item.id);
     const sMap: Record<string, number> = {};
     (pkgs || []).forEach((p: any) => { sMap[p.color] = (sMap[p.color] || 0) + (p.bars_quantity || 0); });
     setStockByColor(sMap);
@@ -324,21 +395,13 @@ export default function ItemsCatalog() {
   async function openColorDetail(kind: 'stock' | 'pintura', color: string) {
     if (!viewingItem) return;
     if (kind === 'stock') {
-      const { data } = await supabase.from('stock_packages' as any)
-        .select('invoice_number, company, painting_company, size_meters, bars_quantity, received_at')
-        .eq('catalog_item_id', viewingItem.id).eq('status', 'em_estoque').eq('color', color);
-      // Group by invoice/size
-      const map = new Map<string, any>();
-      (data || []).forEach((r: any) => {
-        const k = `${r.invoice_number}|${r.size_meters}`;
-        const cur = map.get(k) || { invoice_number: r.invoice_number, company: r.company, painting_company: r.painting_company, size_meters: r.size_meters, qty: 0, date: r.received_at };
-        cur.qty += r.bars_quantity || 0;
-        map.set(k, cur);
-      });
-      const rows = Array.from(map.values()).sort((a, b) =>
-        Number(a.size_meters) - Number(b.size_meters) ||
-        new Date(a.date).getTime() - new Date(b.date).getTime()
-      );
+      const { data } = await supabase.from('stock_balances' as any)
+        .select('size_meters, bars_quantity')
+        .eq('catalog_item_id', viewingItem.id).eq('color', color);
+      const rows = (data || []).map((r: any) => ({
+        invoice_number: '-', company: '-', painting_company: '-',
+        size_meters: r.size_meters, qty: r.bars_quantity, date: null,
+      })).sort((a, b) => Number(a.size_meters) - Number(b.size_meters));
       setColorDetail({ kind, color, rows });
     } else {
       const { data } = await supabase.from('invoice_items')

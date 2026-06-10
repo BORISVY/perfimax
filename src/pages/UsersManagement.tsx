@@ -10,13 +10,15 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
-import { CheckCircle, XCircle, Shield, User, History, Filter, X } from 'lucide-react';
+import { CheckCircle, XCircle, Shield, User, History, Filter, X, Lock } from 'lucide-react';
+import UserPermissionsDialog from '@/components/UserPermissionsDialog';
 
 export default function UsersManagement() {
   const { isAdmin } = useAuth();
   const [profiles, setProfiles] = useState<any[]>([]);
   const [roles, setRoles] = useState<any[]>([]);
   const [activityLogs, setActivityLogs] = useState<any[]>([]);
+  const [permsDialog, setPermsDialog] = useState<{ open: boolean; userId: string | null; name?: string }>({ open: false, userId: null });
 
   // Activity log filters
   const [logSearch, setLogSearch] = useState('');
@@ -153,6 +155,7 @@ export default function UsersManagement() {
                       <TableCell className="text-right space-x-1">
                         {!p.approved ? <Button size="sm" variant="outline" onClick={() => handleApprove(p.user_id)}><CheckCircle className="h-4 w-4 mr-1" />Aprovar</Button> : <Button size="sm" variant="outline" onClick={() => handleReject(p.user_id)}><XCircle className="h-4 w-4 mr-1" />Revogar</Button>}
                         <Button size="sm" variant="ghost" onClick={() => handleToggleAdmin(p.user_id)}><Shield className="h-4 w-4 mr-1" />{getUserRole(p.user_id) === 'admin' ? 'Remover Admin' : 'Tornar Admin'}</Button>
+                        <Button size="sm" variant="secondary" onClick={() => setPermsDialog({ open: true, userId: p.user_id, name: p.full_name || p.email })}><Lock className="h-4 w-4 mr-1" />Permissões</Button>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -231,6 +234,8 @@ export default function UsersManagement() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <UserPermissionsDialog open={permsDialog.open} userId={permsDialog.userId} userName={permsDialog.name} onClose={() => setPermsDialog({ open: false, userId: null })} />
     </div>
   );
 }

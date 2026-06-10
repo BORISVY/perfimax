@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Navigate, useLocation } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
+import { PermissionsProvider, usePermissions } from "@/hooks/usePermissions";
+import { findScreen } from "@/lib/permissions";
 import AppLayout from "@/components/AppLayout";
 import Login from "./pages/Login";
 import Invoices from "./pages/Invoices";
@@ -17,28 +19,36 @@ import ReceivingTracker from "./pages/ReceivingTracker";
 import ScrapSales from "./pages/ScrapSales";
 import ImportExport from "./pages/ImportExport";
 import Conferences from "./pages/Conferences";
-import StockOverview from "./pages/stock/StockOverview";
-import StockMovements from "./pages/stock/StockMovements";
+import StockGeneral from "./pages/stock/StockGeneral";
+import StockEntry from "./pages/stock/StockEntry";
+import StockExit from "./pages/stock/StockExit";
 import StockInventory from "./pages/stock/StockInventory";
-import StockLabels from "./pages/stock/StockLabels";
-import StockLocations from "./pages/stock/StockLocations";
 import StockReports from "./pages/stock/StockReports";
-import StockLabelsPrint from "./pages/stock/StockLabelsPrint";
+import StockDashboard from "./pages/stock/StockDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+function ProtectedRoute({ children, adminOnly }: { children: React.ReactNode; adminOnly?: boolean }) {
   const { user, loading, isApproved, isAdmin } = useAuth();
+  const location = useLocation();
   if (loading) return <div className="min-h-screen flex items-center justify-center bg-background"><div className="text-center space-y-3"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" /><p className="text-muted-foreground">Carregando...</p></div></div>;
   if (!user) return <Navigate to="/login" replace />;
   if (!isApproved && !isAdmin) return <div className="min-h-screen flex items-center justify-center bg-background p-4"><div className="text-center space-y-4 max-w-md"><div className="h-16 w-16 rounded-full bg-status-andamento/20 flex items-center justify-center mx-auto"><span className="text-2xl">⏳</span></div><h2 className="text-xl font-bold text-foreground">Aguardando Aprovação</h2><p className="text-muted-foreground">Sua conta foi criada, mas ainda precisa ser aprovada por um administrador.</p></div></div>;
-  return <AppLayout>{children}</AppLayout>;
+  if (adminOnly && !isAdmin) return <Navigate to="/notas" replace />;
+  return <AppLayout><PermissionGuard path={location.pathname}>{children}</PermissionGuard></AppLayout>;
 }
 
-function BarePrint({ children }: { children: React.ReactNode }) {
-  const { loading } = useAuth();
-  if (loading) return <div className="p-8 text-sm text-muted-foreground">Carregando etiquetas...</div>;
+function PermissionGuard({ path, children }: { path: string; children: React.ReactNode }) {
+  const { isAdmin } = useAuth();
+  const { can, loading } = usePermissions();
+  if (isAdmin) return <>{children}</>;
+  if (loading) return null;
+  const found = findScreen(path);
+  if (!found) return <>{children}</>; // unknown route, fall through
+  if (!can(found.module.key, found.screen.key, 'view')) {
+    return <div className="flex items-center justify-center h-64 text-muted-foreground">Você não tem permissão para acessar esta tela.</div>;
+  }
   return <>{children}</>;
 }
 
@@ -59,16 +69,15 @@ function AppRoutes() {
       <Route path="/sucata" element={<ProtectedRoute><ScrapSales /></ProtectedRoute>} />
       <Route path="/conferencia" element={<ProtectedRoute><Conferences /></ProtectedRoute>} />
       <Route path="/importacao" element={<ProtectedRoute><ImportExport /></ProtectedRoute>} />
-      <Route path="/usuarios" element={<ProtectedRoute><UsersManagement /></ProtectedRoute>} />
+      <Route path="/usuarios" element={<ProtectedRoute adminOnly><UsersManagement /></ProtectedRoute>} />
 
       {/* Estoque */}
-      <Route path="/estoque-geral" element={<ProtectedRoute><StockOverview /></ProtectedRoute>} />
-      <Route path="/estoque-movimentacoes" element={<ProtectedRoute><StockMovements /></ProtectedRoute>} />
+      <Route path="/estoque-geral" element={<ProtectedRoute><StockGeneral /></ProtectedRoute>} />
+      <Route path="/estoque-entrada" element={<ProtectedRoute><StockEntry /></ProtectedRoute>} />
+      <Route path="/estoque-saida" element={<ProtectedRoute><StockExit /></ProtectedRoute>} />
       <Route path="/estoque-inventario" element={<ProtectedRoute><StockInventory /></ProtectedRoute>} />
-      <Route path="/estoque-etiquetas" element={<ProtectedRoute><StockLabels /></ProtectedRoute>} />
-      <Route path="/estoque-enderecos" element={<ProtectedRoute><StockLocations /></ProtectedRoute>} />
       <Route path="/estoque-relatorios" element={<ProtectedRoute><StockReports /></ProtectedRoute>} />
-      <Route path="/estoque-etiquetas/imprimir" element={<BarePrint><StockLabelsPrint /></BarePrint>} />
+      <Route path="/estoque-dashboard" element={<ProtectedRoute><StockDashboard /></ProtectedRoute>} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>
@@ -82,7 +91,9 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
-          <AppRoutes />
+          <PermissionsProvider>
+            <AppRoutes />
+          </PermissionsProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
