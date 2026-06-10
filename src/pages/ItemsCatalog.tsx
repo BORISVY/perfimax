@@ -281,6 +281,15 @@ export default function ItemsCatalog() {
                 <div className="col-span-2"><strong>Tamanhos:</strong> {viewingItem.item_sizes.map(s => Number(s.size_meters).toFixed(3) + 'm').join(', ') || '-'}</div>
               </div>
 
+              {viewingDrawingUrl && (
+                <Card>
+                  <CardHeader className="pb-2"><CardTitle className="text-base">Desenho Técnico</CardTitle></CardHeader>
+                  <CardContent className="p-3 flex justify-center">
+                    <img src={viewingDrawingUrl} alt="Desenho técnico" className="max-h-96 object-contain rounded border" />
+                  </CardContent>
+                </Card>
+              )}
+
               <Card>
                 <CardHeader className="pb-2"><CardTitle className="text-base">Em estoque por cor</CardTitle></CardHeader>
                 <CardContent className="p-3">
@@ -361,10 +370,16 @@ export default function ItemsCatalog() {
   async function openView(item: CatalogItem) {
     setViewingItem(item);
     setColorDetail(null);
+    setViewingDrawingUrl(null);
 
-    // Stock: stock_packages em_estoque grouped by color
-    const { data: pkgs } = await supabase.from('stock_packages' as any)
-      .select('color, bars_quantity').eq('catalog_item_id', item.id).eq('status', 'em_estoque');
+    if (item.technical_drawing_path) {
+      const { data } = await supabase.storage.from('item-images').createSignedUrl(item.technical_drawing_path, 3600);
+      if (data?.signedUrl) setViewingDrawingUrl(data.signedUrl);
+    }
+
+    // Stock: from stock_balances grouped by color
+    const { data: pkgs } = await supabase.from('stock_balances' as any)
+      .select('color, bars_quantity').eq('catalog_item_id', item.id);
     const sMap: Record<string, number> = {};
     (pkgs || []).forEach((p: any) => { sMap[p.color] = (sMap[p.color] || 0) + (p.bars_quantity || 0); });
     setStockByColor(sMap);
@@ -380,21 +395,13 @@ export default function ItemsCatalog() {
   async function openColorDetail(kind: 'stock' | 'pintura', color: string) {
     if (!viewingItem) return;
     if (kind === 'stock') {
-      const { data } = await supabase.from('stock_packages' as any)
-        .select('invoice_number, company, painting_company, size_meters, bars_quantity, received_at')
-        .eq('catalog_item_id', viewingItem.id).eq('status', 'em_estoque').eq('color', color);
-      // Group by invoice/size
-      const map = new Map<string, any>();
-      (data || []).forEach((r: any) => {
-        const k = `${r.invoice_number}|${r.size_meters}`;
-        const cur = map.get(k) || { invoice_number: r.invoice_number, company: r.company, painting_company: r.painting_company, size_meters: r.size_meters, qty: 0, date: r.received_at };
-        cur.qty += r.bars_quantity || 0;
-        map.set(k, cur);
-      });
-      const rows = Array.from(map.values()).sort((a, b) =>
-        Number(a.size_meters) - Number(b.size_meters) ||
-        new Date(a.date).getTime() - new Date(b.date).getTime()
-      );
+      const { data } = await supabase.from('stock_balances' as any)
+        .select('size_meters, bars_quantity')
+        .eq('catalog_item_id', viewingItem.id).eq('color', color);
+      const rows = (data || []).map((r: any) => ({
+        invoice_number: '-', company: '-', painting_company: '-',
+        size_meters: r.size_meters, qty: r.bars_quantity, date: null,
+      })).sort((a, b) => Number(a.size_meters) - Number(b.size_meters));
       setColorDetail({ kind, color, rows });
     } else {
       const { data } = await supabase.from('invoice_items')
