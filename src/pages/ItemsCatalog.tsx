@@ -18,6 +18,7 @@ interface CatalogItem {
   name: string;
   extrusora: string;
   theoretical_weight: number;
+  technical_drawing_path?: string | null;
   item_sizes: { id: string; size_meters: number }[];
 }
 
@@ -29,6 +30,10 @@ export default function ItemsCatalog() {
   const [form, setForm] = useState({ name: '', extrusora: '', theoretical_weight: 0 });
   const [sizes, setSizes] = useState<string[]>([]);
   const [search, setSearch] = useState('');
+  const [drawingFile, setDrawingFile] = useState<File | null>(null);
+  const [drawingPreview, setDrawingPreview] = useState<string | null>(null);
+  const [existingDrawingPath, setExistingDrawingPath] = useState<string | null>(null);
+  const [viewingDrawingUrl, setViewingDrawingUrl] = useState<string | null>(null);
 
   // View dialog
   const [viewingItem, setViewingItem] = useState<CatalogItem | null>(null);
