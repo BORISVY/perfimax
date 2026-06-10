@@ -1,52 +1,37 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { usePermissions } from '@/hooks/usePermissions';
+import { MODULES } from '@/lib/permissions';
 import {
   FileText, Package, BarChart3, Download, Settings, LogOut, Menu, X,
   ClipboardList, Users, ChevronLeft, ChevronRight, ListChecks, Recycle, FileSpreadsheet,
-  ClipboardCheck, ChevronDown, Boxes, Layers, MapPin, Tag, ScanLine, ArrowDownUp
+  ClipboardCheck, ChevronDown, Boxes, Layers, ScanLine, ArrowDownUp, ArrowUp, ArrowDown
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-type NavLeaf = { path: string; label: string; icon: any; adminOnly?: boolean };
-type NavModule = { id: string; label: string; icon: any; adminOnly?: boolean; children: NavLeaf[] };
-
-const modules: NavModule[] = [
-  { id: 'itens', label: 'Itens', icon: Layers, children: [
-    { path: '/cadastro', label: 'Cadastro de Itens', icon: Settings },
-    { path: '/estoque', label: 'Resumo de Itens', icon: Package },
-  ]},
-  { id: 'notas', label: 'Notas Fiscais', icon: FileText, children: [
-    { path: '/notas', label: 'Notas Fiscais', icon: FileText },
-    { path: '/recebimentos', label: 'Recebimentos', icon: ClipboardList },
-    { path: '/acompanhamento', label: 'Acompanhamento', icon: ListChecks },
-  ]},
-  { id: 'estoqueMod', label: 'Estoque (Em Desenvolvimento)', icon: Boxes, children: [
-    { path: '/estoque-geral', label: 'Estoque Geral', icon: Boxes },
-    { path: '/estoque-movimentacoes', label: 'Movimentações', icon: ArrowDownUp },
-    { path: '/estoque-inventario', label: 'Inventário', icon: ScanLine },
-    { path: '/estoque-etiquetas', label: 'Etiquetas', icon: Tag },
-    { path: '/estoque-enderecos', label: 'Endereçamentos', icon: MapPin },
-    { path: '/estoque-relatorios', label: 'Relatórios de Estoque', icon: Download },
-  ]},
-  { id: 'sucata', label: 'Sucata', icon: Recycle, children: [
-    { path: '/sucata', label: 'Venda de Sucata', icon: Recycle },
-  ]},
-  { id: 'conferencia', label: 'Conferência', icon: ClipboardCheck, children: [
-    { path: '/conferencia', label: 'Gerar Conferência', icon: ClipboardCheck },
-  ]},
-  { id: 'acompMod', label: 'Acompanhamento', icon: BarChart3, children: [
-    { path: '/dashboard', label: 'Dashboard', icon: BarChart3 },
-    { path: '/relatorios', label: 'Relatórios', icon: Download },
-    { path: '/importacao', label: 'Importar / Exportar', icon: FileSpreadsheet },
-  ]},
-];
+// Icons per screen path
+const SCREEN_ICONS: Record<string, any> = {
+  '/cadastro': Settings, '/estoque': Package,
+  '/notas': FileText, '/recebimentos': ClipboardList, '/acompanhamento': ListChecks,
+  '/estoque-geral': Boxes, '/estoque-entrada': ArrowDown, '/estoque-saida': ArrowUp,
+  '/estoque-inventario': ScanLine, '/estoque-relatorios': Download, '/estoque-dashboard': BarChart3,
+  '/sucata': Recycle, '/conferencia': ClipboardCheck,
+  '/dashboard': BarChart3, '/relatorios': Download, '/importacao': FileSpreadsheet,
+};
+const MODULE_ICONS: Record<string, any> = {
+  itens: Layers, notas: FileText, estoqueMod: Boxes, sucata: Recycle, conferencia: ClipboardCheck, acompMod: BarChart3,
+};
+const MODULE_LABEL_OVERRIDE: Record<string, string> = {
+  estoqueMod: 'Estoque (Em Desenvolvimento)',
+};
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { signOut, profile, isAdmin } = useAuth();
+  const { can } = usePermissions();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -56,15 +41,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       if (saved) return JSON.parse(saved);
     } catch {}
     const init: Record<string, boolean> = {};
-    modules.forEach(m => { init[m.id] = m.children.some(c => location.pathname === c.path); });
+    MODULES.forEach(m => { init[m.key] = m.screens.some(c => location.pathname === c.path); });
     return init;
   });
 
   useEffect(() => {
-    // auto-open module containing current route
     setOpen(prev => {
       const next = { ...prev };
-      modules.forEach(m => { if (m.children.some(c => c.path === location.pathname)) next[m.id] = true; });
+      MODULES.forEach(m => { if (m.screens.some(c => c.path === location.pathname)) next[m.key] = true; });
       return next;
     });
   }, [location.pathname]);
@@ -72,24 +56,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => { try { localStorage.setItem('sidebar:open', JSON.stringify(open)); } catch {} }, [open]);
 
   const toggle = (id: string) => setOpen(p => ({ ...p, [id]: !p[id] }));
-
   const handleSignOut = async () => { await signOut(); navigate('/login'); };
-
-  const renderLeaf = (leaf: NavLeaf) => {
-    if (leaf.adminOnly && !isAdmin) return null;
-    const isActive = location.pathname === leaf.path;
-    return (
-      <Link key={leaf.path} to={leaf.path} onClick={() => setMobileOpen(false)}
-        className={cn(
-          "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
-          collapsed ? "justify-center" : "pl-9",
-          isActive ? "bg-sidebar-primary text-sidebar-primary-foreground font-medium" : "text-sidebar-foreground hover:bg-sidebar-accent"
-        )}>
-        <leaf.icon className="h-4 w-4 shrink-0" />
-        {!collapsed && <span>{leaf.label}</span>}
-      </Link>
-    );
-  };
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -111,29 +78,40 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
-          {modules.map(mod => {
-            const visibleChildren = mod.children.filter(c => !c.adminOnly || isAdmin);
-            if (visibleChildren.length === 0) return null;
-            const isOpen = open[mod.id];
-            const hasActive = visibleChildren.some(c => c.path === location.pathname);
+          {MODULES.map(mod => {
+            const visible = mod.screens.filter(s => can(mod.key, s.key, 'view'));
+            if (visible.length === 0) return null;
+            const ModIcon = MODULE_ICONS[mod.key] || Boxes;
+            const isOpen = open[mod.key];
+            const hasActive = visible.some(c => c.path === location.pathname);
+            const label = MODULE_LABEL_OVERRIDE[mod.key] || mod.label;
             return (
-              <div key={mod.id}>
-                <button onClick={() => collapsed ? setCollapsed(false) : toggle(mod.id)}
+              <div key={mod.key}>
+                <button onClick={() => collapsed ? setCollapsed(false) : toggle(mod.key)}
                   className={cn(
                     "w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-semibold transition-colors",
                     hasActive ? "text-sidebar-primary" : "text-sidebar-foreground hover:bg-sidebar-accent"
                   )}>
-                  <mod.icon className="h-5 w-5 shrink-0" />
-                  {!collapsed && (
-                    <>
-                      <span className="flex-1 text-left">{mod.label}</span>
-                      <ChevronDown className={cn("h-4 w-4 transition-transform", isOpen ? "" : "-rotate-90")} />
-                    </>
-                  )}
+                  <ModIcon className="h-5 w-5 shrink-0" />
+                  {!collapsed && (<><span className="flex-1 text-left">{label}</span><ChevronDown className={cn("h-4 w-4 transition-transform", isOpen ? "" : "-rotate-90")} /></>)}
                 </button>
                 {(isOpen || collapsed) && (
                   <div className={cn("space-y-0.5 mt-0.5", !collapsed && "ml-1")}>
-                    {visibleChildren.map(renderLeaf)}
+                    {visible.map(leaf => {
+                      const Icon = SCREEN_ICONS[leaf.path] || Boxes;
+                      const isActive = location.pathname === leaf.path;
+                      return (
+                        <Link key={leaf.path} to={leaf.path} onClick={() => setMobileOpen(false)}
+                          className={cn(
+                            "flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors",
+                            collapsed ? "justify-center" : "pl-9",
+                            isActive ? "bg-sidebar-primary text-sidebar-primary-foreground font-medium" : "text-sidebar-foreground hover:bg-sidebar-accent"
+                          )}>
+                          <Icon className="h-4 w-4 shrink-0" />
+                          {!collapsed && <span>{leaf.label}</span>}
+                        </Link>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -169,14 +147,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       <main className="flex-1 flex flex-col overflow-hidden">
         <header className="flex items-center gap-3 p-4 border-b bg-card lg:hidden">
-          <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)}>
-            <Menu className="h-5 w-5" />
-          </Button>
+          <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)}><Menu className="h-5 w-5" /></Button>
           <h1 className="font-semibold text-foreground">PerfMax</h1>
         </header>
-        <div className="flex-1 overflow-auto p-4 lg:p-6">
-          {children}
-        </div>
+        <div className="flex-1 overflow-auto p-4 lg:p-6">{children}</div>
       </main>
     </div>
   );
