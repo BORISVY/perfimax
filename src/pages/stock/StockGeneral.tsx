@@ -48,7 +48,7 @@ export default function StockGeneral() {
               <TableRow>
                 <TableHead>Perfil</TableHead>
                 <TableHead>Tamanho</TableHead>
-                {PAINT_COLORS.map(c => <TableHead key={c.value} className={`text-center ${c.headerBg} ${c.text} font-bold`}>{c.label}</TableHead>)}
+                {PAINT_COLORS.map(c => <TableHead key={c.value} className={`text-center ${c.bg} ${c.text} font-bold`}>{c.label}</TableHead>)}
                 <TableHead className="text-center bg-primary/10 font-bold">Total</TableHead>
               </TableRow>
             </TableHeader>
