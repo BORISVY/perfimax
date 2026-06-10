@@ -166,24 +166,9 @@ export default function Receiving() {
   };
 
   const handleDeleteEntry = async (entry: any) => {
-    if (!confirm(`Excluir este lançamento de ${entry.total_bars} barras? A quantidade voltará para o pendente da nota e os pacotes gerados em estoque serão removidos.`)) return;
+    if (!confirm(`Excluir este lançamento de ${entry.total_bars} barras? A quantidade voltará para o pendente da nota.`)) return;
     try {
-      const { data: existingPkgs } = await supabase.from('stock_packages' as any)
-        .select('id, status').eq('receiving_entry_id', entry.id);
-      const released = (existingPkgs || []).filter((p: any) => p.status !== 'em_estoque');
-      if (released.length > 0) {
-        toast.error(`Não é possível excluir: ${released.length} pacote(s) deste recebimento já foram baixados/movimentados.`);
-        return;
-      }
-
       const { data: item } = await supabase.from('invoice_items').select('*').eq('id', entry.invoice_item_id).single();
-
-      const oldIds = (existingPkgs || []).map((p: any) => p.id);
-      if (oldIds.length > 0) {
-        await supabase.from('stock_movements' as any).delete().in('package_id', oldIds);
-        await supabase.from('stock_packages' as any).delete().in('id', oldIds);
-      }
-
       await supabase.from('receiving_entries').delete().eq('id', entry.id);
       if (item) {
         const newReceived = Math.max(0, (item.received_quantity || 0) - entry.total_bars);
@@ -191,7 +176,7 @@ export default function Receiving() {
         await supabase.from('invoice_items').update({ received_quantity: newReceived, pending_quantity: newPending }).eq('id', item.id);
         await updateInvoiceStatus(entry.invoice_id, item.id, newReceived, newPending);
       }
-      toast.success('Lançamento excluído. Pacotes em estoque removidos.');
+      toast.success('Lançamento excluído.');
       logActivity({ action: 'Excluiu', screen: 'Recebimentos', details: `Lançamento excluído - NF ${entry.invoices?.invoice_number}, Item: ${entry.invoice_items?.item_name}, ${entry.total_bars} barras`, referenceId: entry.id });
       fetchHistory();
       fetchInvoices();
