@@ -76,8 +76,6 @@ export default function StockInventory() {
 
   const diff = (typeof newQty === 'number' ? newQty : 0) - current;
 
-  const diff = (typeof newQty === 'number' ? newQty : 0) - current;
-
   const handleSubmit = async () => {
     if (!selectedItem || !size || !color || typeof newQty !== 'number' || newQty < 0) {
       toast.error('Preencha todos os campos.'); return;
