@@ -52,7 +52,24 @@ export default function StockInventory() {
     setHistory((data as any) || []);
   };
 
-  const filteredItems = useMemo(() =>
+  const filteredHistory = useMemo(() => {
+    return history.filter(r => {
+      if (histSearch) {
+        const s = histSearch.toLowerCase();
+        const num = String(r.inv_number || '').toLowerCase();
+        if (!num.includes(s) && !r.item_name.toLowerCase().includes(s) && !(r.user_name || '').toLowerCase().includes(s)) return false;
+      }
+      if (histDateFrom && new Date(r.created_at) < new Date(histDateFrom)) return false;
+      if (histDateTo && new Date(r.created_at) > new Date(histDateTo + 'T23:59:59')) return false;
+      if (histSize && String(Number(r.size_meters).toFixed(3)) !== String(Number(histSize).toFixed(3))) return false;
+      if (histColor && r.color !== histColor) return false;
+      if (histQtyMin && Math.abs(r.diff) < Number(histQtyMin)) return false;
+      if (histQtyMax && Math.abs(r.diff) > Number(histQtyMax)) return false;
+      return true;
+    });
+  }, [history, histSearch, histDateFrom, histDateTo, histSize, histColor, histQtyMin, histQtyMax]);
+
+  const hasFilters = histSearch || histDateFrom || histDateTo || histSize || histColor || histQtyMin || histQtyMax;
     itemSearch.length < 2 ? [] : items.filter(i => i.name.toLowerCase().includes(itemSearch.toLowerCase())).slice(0, 8)
   , [items, itemSearch]);
 
