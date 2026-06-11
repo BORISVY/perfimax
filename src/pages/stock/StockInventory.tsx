@@ -71,23 +71,25 @@ export default function StockInventory() {
 
     if (diff > 0) {
       const { data: entryNum } = await supabase.rpc('next_stock_entry_number' as any);
-      await supabase.from('stock_entries' as any).insert({
+      const { error: eErr } = await supabase.from('stock_entries' as any).insert({
         entry_number: entryNum,
         item_name: selectedItem.name, size_meters: Number(size), color, catalog_item_id: selectedItem.id,
         packages_qty: 1, bars_per_package: diff, total_bars: diff,
         source: 'inventario', inventory_id: (inv as any).id,
         user_id: user?.id, user_name: userName,
       });
+      if (eErr) { toast.error('Inventário criado, mas falha ao gerar entrada: ' + eErr.message); return; }
     } else {
       const out = -diff;
       const { data: exitNum } = await supabase.rpc('next_stock_exit_number' as any);
-      await supabase.from('stock_exits' as any).insert({
+      const { error: xErr } = await supabase.from('stock_exits' as any).insert({
         exit_number: exitNum,
         item_name: selectedItem.name, size_meters: Number(size), color, catalog_item_id: selectedItem.id,
         packages_qty: 1, bars_per_package: out, total_bars: out,
         source: 'inventario', inventory_id: (inv as any).id,
         user_id: user?.id, user_name: userName,
       });
+      if (xErr) { toast.error('Inventário criado, mas falha ao gerar saída: ' + xErr.message); return; }
     }
 
     toast.success(`Inventário ${invNum} registrado (${diff > 0 ? '+' : ''}${diff} barras).`);
