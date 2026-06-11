@@ -70,8 +70,11 @@ export default function StockInventory() {
   }, [history, histSearch, histDateFrom, histDateTo, histSize, histColor, histQtyMin, histQtyMax]);
 
   const hasFilters = histSearch || histDateFrom || histDateTo || histSize || histColor || histQtyMin || histQtyMax;
+  const filteredItems = useMemo(() =>
     itemSearch.length < 2 ? [] : items.filter(i => i.name.toLowerCase().includes(itemSearch.toLowerCase())).slice(0, 8)
   , [items, itemSearch]);
+
+  const diff = (typeof newQty === 'number' ? newQty : 0) - current;
 
   const diff = (typeof newQty === 'number' ? newQty : 0) - current;
 
