@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { ScanLine } from 'lucide-react';
+import { ScanLine, Filter, X } from 'lucide-react';
 import { PAINT_COLORS, colorLabel } from '@/lib/stockColors';
 
 export default function StockInventory() {
