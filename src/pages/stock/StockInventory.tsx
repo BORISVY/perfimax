@@ -23,6 +23,16 @@ export default function StockInventory() {
   const [newQty, setNewQty] = useState<number | ''>('');
   const [history, setHistory] = useState<any[]>([]);
 
+  const [histSearch, setHistSearch] = useState('');
+  const [histDateFrom, setHistDateFrom] = useState('');
+  const [histDateTo, setHistDateTo] = useState('');
+  const [histSize, setHistSize] = useState('');
+  const [histColor, setHistColor] = useState('');
+  const [histQtyMin, setHistQtyMin] = useState('');
+  const [histQtyMax, setHistQtyMax] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const [showHistory, setShowHistory] = useState(true);
+
   useEffect(() => { (async () => {
     const { data } = await supabase.from('items_catalog').select('*, item_sizes(id, size_meters)').order('name');
     setItems(data || []);
