@@ -210,45 +210,88 @@ export default function StockMovementPage({ mode }: Props) {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-lg">Histórico de {mode === 'entrada' ? 'Entradas' : 'Saídas'}</CardTitle></CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nº</TableHead><TableHead>Data / Hora</TableHead><TableHead>Usuário</TableHead>
-                <TableHead>Item</TableHead><TableHead>Tamanho</TableHead><TableHead>Cor</TableHead>
-                <TableHead>Pacotes</TableHead><TableHead>Barras/Pct</TableHead><TableHead>Total</TableHead>
-                <TableHead>Origem</TableHead><TableHead className="text-right">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {history.length === 0 ? (
-                <TableRow><TableCell colSpan={11} className="text-center py-8 text-muted-foreground">Nenhum registro</TableCell></TableRow>
-              ) : history.map(r => (
-                <TableRow key={r.id}>
-                  <TableCell className="font-mono font-bold">#{r[numField]}</TableCell>
-                  <TableCell className="whitespace-nowrap text-xs">{new Date(r.created_at).toLocaleDateString('pt-BR')} {new Date(r.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</TableCell>
-                  <TableCell className="text-sm">{r.user_name || '-'}</TableCell>
-                  <TableCell>{r.item_name}</TableCell>
-                  <TableCell>{Number(r.size_meters).toFixed(3)}m</TableCell>
-                  <TableCell>{colorLabel(r.color)}</TableCell>
-                  <TableCell>{r.packages_qty}</TableCell>
-                  <TableCell>{r.bars_per_package}</TableCell>
-                  <TableCell className="font-bold">{r.total_bars}</TableCell>
-                  <TableCell>{r.source === 'inventario' ? <Badge variant="secondary">Inventário</Badge> : <Badge variant="outline">Manual</Badge>}</TableCell>
-                  <TableCell className="text-right">
-                    {isAdmin && r.source !== 'inventario' && (
-                      <>
-                        <Button variant="ghost" size="icon" onClick={() => setEditing({ ...r })}><Edit className="h-4 w-4" /></Button>
-                        <Button variant="ghost" size="icon" onClick={() => handleDelete(r)} className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
-                      </>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
+        <CardHeader>
+          <div className="flex justify-between items-center">
+            <CardTitle className="text-lg">Histórico de {mode === 'entrada' ? 'Entradas' : 'Saídas'}</CardTitle>
+            <div className="flex gap-2">
+              {hasFilters && (
+                <Button variant="ghost" size="sm" onClick={() => { setHistSearch(''); setHistDateFrom(''); setHistDateTo(''); setHistSize(''); setHistColor(''); setHistQtyMin(''); setHistQtyMax(''); }}>
+                  <X className="h-4 w-4 mr-1" /> Limpar
+                </Button>
+              )}
+              <Button variant="outline" size="sm" onClick={() => setShowFilters(!showFilters)}>
+                <Filter className="h-4 w-4 mr-1" /> Filtros {hasFilters && <Badge variant="secondary" className="ml-1 text-xs">Ativo</Badge>}
+              </Button>
+              <Button variant={showHistory ? "default" : "outline"} size="sm" onClick={() => setShowHistory(!showHistory)}>
+                {showHistory ? 'Ocultar Histórico' : 'Visualizar Histórico'}
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        {showFilters && showHistory && (
+          <CardContent className="pt-0 pb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="space-y-1"><Label className="text-xs">Buscar (nº, item, usuário)</Label><Input placeholder="Buscar..." value={histSearch} onChange={e => setHistSearch(e.target.value)} /></div>
+              <div className="space-y-1"><Label className="text-xs">Data Início</Label><Input type="date" value={histDateFrom} onChange={e => setHistDateFrom(e.target.value)} /></div>
+              <div className="space-y-1"><Label className="text-xs">Data Fim</Label><Input type="date" value={histDateTo} onChange={e => setHistDateTo(e.target.value)} /></div>
+              <div className="space-y-1"><Label className="text-xs">Tamanho</Label><Input type="number" step="0.001" placeholder="Ex: 5.9" value={histSize} onChange={e => setHistSize(e.target.value)} /></div>
+              <div className="space-y-1">
+                <Label className="text-xs">Cor</Label>
+                <Select value={histColor} onValueChange={v => setHistColor(v === '__all' ? '' : v)}>
+                  <SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__all">Todas</SelectItem>
+                    {PAINT_COLORS.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1"><Label className="text-xs">Qtd mínima</Label><Input type="number" min={0} placeholder="Mín" value={histQtyMin} onChange={e => setHistQtyMin(e.target.value)} /></div>
+              <div className="space-y-1"><Label className="text-xs">Qtd máxima</Label><Input type="number" min={0} placeholder="Máx" value={histQtyMax} onChange={e => setHistQtyMax(e.target.value)} /></div>
+            </div>
+          </CardContent>
+        )}
+        {showHistory && (
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nº</TableHead><TableHead>Data / Hora</TableHead><TableHead>Usuário</TableHead>
+                    <TableHead>Item</TableHead><TableHead>Tamanho</TableHead><TableHead>Cor</TableHead>
+                    <TableHead>Pacotes</TableHead><TableHead>Barras/Pct</TableHead><TableHead>Total</TableHead>
+                    <TableHead>Origem</TableHead><TableHead className="text-right">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredHistory.length === 0 ? (
+                    <TableRow><TableCell colSpan={11} className="text-center py-8 text-muted-foreground">Nenhum registro encontrado</TableCell></TableRow>
+                  ) : filteredHistory.map(r => (
+                    <TableRow key={r.id}>
+                      <TableCell className="font-mono font-bold">#{r[numField]}</TableCell>
+                      <TableCell className="whitespace-nowrap text-xs">{new Date(r.created_at).toLocaleDateString('pt-BR')} {new Date(r.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</TableCell>
+                      <TableCell className="text-sm">{r.user_name || '-'}</TableCell>
+                      <TableCell>{r.item_name}</TableCell>
+                      <TableCell>{Number(r.size_meters).toFixed(3)}m</TableCell>
+                      <TableCell>{colorLabel(r.color)}</TableCell>
+                      <TableCell>{r.packages_qty}</TableCell>
+                      <TableCell>{r.bars_per_package}</TableCell>
+                      <TableCell className="font-bold">{r.total_bars}</TableCell>
+                      <TableCell>{r.source === 'inventario' ? <Badge variant="secondary">Inventário</Badge> : <Badge variant="outline">Manual</Badge>}</TableCell>
+                      <TableCell className="text-right">
+                        {isAdmin && r.source !== 'inventario' && (
+                          <>
+                            <Button variant="ghost" size="icon" onClick={() => setEditing({ ...r })}><Edit className="h-4 w-4" /></Button>
+                            <Button variant="ghost" size="icon" onClick={() => handleDelete(r)} className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                          </>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        )}
       </Card>
 
       <Dialog open={!!editing} onOpenChange={v => !v && setEditing(null)}>
