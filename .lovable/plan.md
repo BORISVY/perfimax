@@ -1,91 +1,52 @@
-# Plano de Implementação
+# Novo Módulo de Estoque de Barras
 
-## 1. Sistema de Permissões Granulares
+Substitui as telas atuais de Estoque (Geral, Entrada, Saída, Inventário, Relatórios, Dashboard) por um módulo completo com pacotes, documentos, localizações, movimentações rastreáveis e cancelamento. Nada fora do módulo de Estoque é alterado: Notas Fiscais, Recebimentos, Acompanhamento, Conferência, Sucata, Cadastro de Itens e Usuários continuam iguais.
 
-### Banco de dados
-- Nova tabela `user_permissions`:
-  - `user_id` (FK auth.users)
-  - `module_key` (texto, ex: `itens`, `notas`, `estoque`)
-  - `screen_key` (texto, ex: `cadastro`, `resumo`)
-  - `can_view` (boolean)
-  - `can_edit` (boolean)
-  - Unique (user_id, module_key, screen_key)
-  - RLS: usuário lê suas próprias; admin lê/edita todas
-  - GRANT padrão para `authenticated` e `service_role`
-- Função `has_permission(_user_id, _module, _screen, _level)` security definer (admin sempre retorna true)
+## Conceito
 
-### Frontend
-- Arquivo central `src/lib/permissions.ts` com o catálogo de módulos/telas (única fonte da verdade — adicionar novo módulo aqui o faz aparecer automaticamente no diálogo).
-- Hook `usePermissions()` que carrega as permissões do usuário logado e expõe `can(module, screen, 'view'|'edit')`.
-- Tela `/usuarios`:
-  - Restringir rota a admin (já é só no menu — adicionar guard).
-  - Botão **Permissões** em cada usuário abre `Dialog` listando todos os módulos (cards expansíveis com checkbox de habilitar). Ao habilitar, mostra lista das telas com 2 checkboxes (Visualização / Edição).
-  - Salvar faz upsert em `user_permissions`.
-- `AppLayout`: filtra módulos/telas no menu por `can(..., 'view')`. Admin vê tudo.
-- `ProtectedRoute`: novo wrapper `PermissionRoute` que valida acesso de visualização à tela.
-- Botões de criar/editar/excluir nas páginas: condicionar render por `can(..., 'edit')`. Admin sempre pode.
+- Produtos vêm do cadastro existente (Itens + tamanhos + cores padrão do sistema). Nenhum cadastro novo de produto.
+- O saldo de um produto/tamanho/cor é sempre a **soma dos pacotes disponíveis**. Nada de saldo digitado à mão.
+- Toda operação (entrada, saída, ajuste, transferência, inventário, cancelamento) gera movimentação com usuário, data/hora, saldo anterior e saldo posterior.
+- Movimentações nunca são apagadas; correção é feita por cancelamento, que estorna o efeito e fica registrado.
 
-## 2. Remodelagem do Módulo Estoque
+## Telas (módulo "Estoque")
 
-### Limpeza
-- Remover páginas atuais: `StockOverview`, `StockMovements`, `StockInventory`, `StockLabels`, `StockLabelsPrint`, `StockLocations`, `StockReports`.
-- Migration: drop tabelas `stock_packages`, `stock_movements`, `stock_inventories`, `stock_inventory_items`, `stock_locations` e sequência `stock_barcode_seq`.
-- Remover sincronização recebimento→estoque em `Receiving.tsx`.
+1. **Dashboard** — cards (itens cadastrados, barras em estoque, pacotes, entradas/saídas no período, estoque baixo, sem estoque), movimentações recentes e atalhos para nova entrada/saída/consulta.
+2. **Estoque Atual** — tabela por produto/tamanho/cor: quantidade, nº de pacotes, localizações, estoque mínimo, status (Em estoque / Estoque baixo / Sem estoque), última movimentação. Busca em tempo real, filtros (cor, comprimento, localização, status), ordenação e paginação no banco.
+   - Clique no item: visão detalhada com dados do produto, pacotes disponíveis, localizações, últimas movimentações e histórico completo.
+3. **Entradas** — documento (tipo, número, série, datas, fornecedor, observação) + vários itens, cada um com N pacotes de quantidades diferentes; total calculado automaticamente. Ao confirmar: cria pacotes, movimentações e documento.
+4. **Saídas** — documento (tipo, número, série, data, cliente/destino, responsável) + itens com sugestão automática de pacotes por FIFO, editável manualmente. Valida saldo, nunca permite negativo, e confirma com aviso antes de gravar.
+5. **Pacotes** — lista de todos os pacotes com status (Disponível, Parcial, Zerado, Cancelado), busca por número, filtro por produto/localização/status, e ação de transferência de localização.
+6. **Movimentações** — histórico geral paginado com filtros (período, tipo, produto, documento, usuário, pacote) e link para o documento, que abre com todas as movimentações relacionadas.
+7. **Inventário** — seleção por local ou produto, informa quantidade encontrada, mostra diferença e gera o ajuste correspondente com motivo obrigatório.
+8. **Ajustes** — ajuste positivo/negativo com motivo obrigatório (inventário, perda, avaria, erro de lançamento, diferença de contagem, outros). Restrito por permissão.
+9. **Relatórios** — estoque atual, entradas, saídas, movimentações, estoque baixo e inventário; exportação Excel, CSV e PDF no mesmo padrão dos relatórios já existentes.
+10. **Configurações** — cadastro de localizações e definição de estoque mínimo por produto/tamanho/cor.
 
-### Novo modelo de dados
-- `stock_balances`: saldo agregado por (`item_name`, `size_meters`, `color`). Coluna `bars_quantity`.
-- `stock_entries`: entradas. Campos: `entry_number` (sequencial 0001…), `item_name`, `size_meters`, `color`, `packages_qty`, `bars_per_package`, `total_bars`, `source` (`manual` | `inventario`), `inventory_id` nullable, `user_id`, `created_at`.
-- `stock_exits`: idêntica a entries, `source` (`manual` | `inventario`), `inventory_id` nullable.
-- `stock_inventories`: `inv_number`, `item_name`, `size_meters`, `color`, `previous_qty`, `new_qty`, `diff`, `user_id`, `created_at`.
-- Sequências para numeração: `stock_entry_seq`, `stock_exit_seq`, `stock_inventory_seq`.
-- Triggers: ao inserir entry → soma em `stock_balances`; ao inserir exit → subtrai; ao deletar/atualizar entry/exit → reverte/recalcula.
-- RLS: select para `authenticated`; insert para `authenticated`; update/delete só admin (entries/exits); inventories sem update/delete.
+## Permissões
 
-### Telas (em `src/pages/stock/`)
-- **EstoqueGeral**: cópia do layout de `StockSummary` (resumo de itens), mas alimentado por `stock_balances`.
-- **Entrada**: form com busca de item (igual lançamento de nota), select de tamanho e cor, pacotes × barras/pacote = total. Histórico abaixo com colunas pedidas. Editar/excluir só admin.
-- **Saída**: igual entrada, mostra saldo atual da combinação selecionada e bloqueia exceder.
-- **Inventário**: seleciona item/tamanho/cor, exibe atual, pede novo valor. Confirmação cria registro em `stock_inventories` + entry ou exit (source `inventario`, `inventory_id`). Histórico sem editar/excluir.
-- **Relatórios**: filtros (período, item, tipo) + export PDF no mesmo formato dos outros relatórios.
-- **Dashboard Estoque**: cards e gráficos (saldo total, top itens por saída, top com mais inventários, evolução período). Layout inspirado no Dashboard atual.
+Novas permissões do módulo, editáveis pelo admin na tela de Usuários: visualizar estoque, criar entrada, criar saída, ajustar estoque, transferir localização, cancelar movimentação, realizar inventário, ver relatórios, exportar, configurar. Usuário comum nunca apaga movimentação.
 
-### Menu
-- `AppLayout`: atualizar children do módulo estoque para: Estoque Geral, Entrada, Saída, Inventário, Relatórios, Dashboard. Manter rótulo "Estoque (Em Desenvolvimento)".
+## Banco de dados (Lovable Cloud)
 
-## 3. Imagem Técnica nos Itens
+Novas tabelas com RLS e GRANTs, timestamps e índices nos campos consultados:
 
-### Banco
-- Bucket Storage `item-images` (privado, leitura autenticada).
-- Coluna `technical_drawing_url` em `items_catalog`.
-- Policies em `storage.objects` para `item-images`.
+- `stock_locations` — códigos de localização (A01, Pátio, ...).
+- `stock_documents` — tipo, número, série, data, fornecedor/cliente, observação.
+- `stock_products` — vínculo com o item do catálogo + tamanho + cor + estoque mínimo + unidade (evita duplicar cadastro).
+- `stock_packages` — pacote com quantidade inicial e atual, localização, documento de entrada, status.
+- `stock_movements` — tipo, produto, quantidade, saldo anterior/posterior, documento, usuário, motivo, referência de cancelamento.
+- `stock_movement_packages` — de quais pacotes saiu/entrou cada quantidade.
+- `stock_inventory_counts` — esperado, encontrado, diferença, motivo, usuário.
 
-### UI (`ItemsCatalog.tsx`)
-- No modal de edição do item: área de upload com:
-  - botão "Selecionar arquivo" (input file image/*)
-  - listener de paste (Ctrl+V) na área para colar imagem
-  - preview e botão remover
-- No modal de visualização (olhinho): renderizar a imagem se existir.
+Funções no banco (SECURITY DEFINER) garantem a atomicidade: confirmar entrada, confirmar saída com consumo FIFO de pacotes, ajuste, transferência e cancelamento com estorno.
 
-## Detalhes Técnicos Resumidos
+### Dados atuais de estoque
 
-- Numeração: `nextval('stock_entry_seq')` formatada com `lpad(n::text, 4, '0')`.
-- Saldo: trigger AFTER INSERT/UPDATE/DELETE em entries/exits recalcula `stock_balances` (UPSERT) — evita drift.
-- `has_permission` admin-bypass: `SELECT true WHERE has_role(_uid,'admin') UNION SELECT (can_view OR _level='view' …)` — simplificado em SQL.
-- Catálogo de módulos no front:
-```ts
-export const MODULES = [
-  { key: 'itens', label: 'Itens', screens: [
-    { key: 'cadastro', label: 'Cadastro de Itens', path: '/cadastro' },
-    { key: 'resumo', label: 'Resumo de Itens', path: '/estoque' },
-  ]},
-  // ...
-];
-```
+As tabelas antigas (`stock_entries`, `stock_exits`, `stock_inventories`, `stock_balances`) serão preservadas no banco, mas deixam de ser usadas pelas telas. O saldo atual existente é convertido em pacotes iniciais no novo estoque, com um documento de "Saldo inicial", para não perder o que já está lançado.
 
-## Ordem de Execução
-1. Migration: permissões + drop estoque antigo + novo schema estoque + bucket imagens + coluna item.
-2. Frontend permissões (lib, hook, dialog, guards, menu).
-3. Frontend estoque novo (6 telas + rotas).
-4. Upload imagem em ItemsCatalog.
+## Implementação
 
-Confirma para eu seguir?
+Ordem: migração do banco → catálogo de permissões e rotas → telas novas em `src/pages/stock/` reutilizando os componentes shadcn e o padrão visual atual → remoção das telas antigas do menu → verificação de build e teste do fluxo entrada → saída → inventário → cancelamento no preview.
+
+O rótulo "(Em Desenvolvimento)" no menu Estoque é mantido até você pedir para remover.
