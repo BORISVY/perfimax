@@ -505,6 +505,60 @@ export type Database = {
           },
         ]
       }
+      stock_documents: {
+        Row: {
+          created_at: string
+          doc_date: string | null
+          doc_number: string
+          doc_series: string
+          doc_type: string
+          id: string
+          kind: string
+          movement_date: string
+          notes: string
+          party: string
+          responsible: string
+          status: string
+          updated_at: string
+          user_id: string | null
+          user_name: string
+        }
+        Insert: {
+          created_at?: string
+          doc_date?: string | null
+          doc_number?: string
+          doc_series?: string
+          doc_type?: string
+          id?: string
+          kind: string
+          movement_date?: string
+          notes?: string
+          party?: string
+          responsible?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          user_name?: string
+        }
+        Update: {
+          created_at?: string
+          doc_date?: string | null
+          doc_number?: string
+          doc_series?: string
+          doc_type?: string
+          id?: string
+          kind?: string
+          movement_date?: string
+          notes?: string
+          party?: string
+          responsible?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+          user_name?: string
+        }
+        Relationships: []
+      }
       stock_entries: {
         Row: {
           bars_per_package: number
@@ -690,6 +744,338 @@ export type Database = {
           },
         ]
       }
+      stock_inventory_counts: {
+        Row: {
+          counted_qty: number
+          created_at: string
+          diff: number
+          expected_qty: number
+          id: string
+          location_id: string | null
+          movement_id: string | null
+          notes: string
+          product_id: string
+          reason: string
+          user_id: string | null
+          user_name: string
+        }
+        Insert: {
+          counted_qty: number
+          created_at?: string
+          diff: number
+          expected_qty: number
+          id?: string
+          location_id?: string | null
+          movement_id?: string | null
+          notes?: string
+          product_id: string
+          reason?: string
+          user_id?: string | null
+          user_name?: string
+        }
+        Update: {
+          counted_qty?: number
+          created_at?: string
+          diff?: number
+          expected_qty?: number
+          id?: string
+          location_id?: string | null
+          movement_id?: string | null
+          notes?: string
+          product_id?: string
+          reason?: string
+          user_id?: string | null
+          user_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_inventory_counts_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "stock_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_inventory_counts_movement_id_fkey"
+            columns: ["movement_id"]
+            isOneToOne: false
+            referencedRelation: "stock_movements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_inventory_counts_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "stock_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_locations: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          description: string
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          description?: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          description?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      stock_movement_packages: {
+        Row: {
+          created_at: string
+          id: string
+          location_from: string | null
+          location_to: string | null
+          movement_id: string
+          package_id: string
+          quantity: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          location_from?: string | null
+          location_to?: string | null
+          movement_id: string
+          package_id: string
+          quantity: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          location_from?: string | null
+          location_to?: string | null
+          movement_id?: string
+          package_id?: string
+          quantity?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_movement_packages_movement_id_fkey"
+            columns: ["movement_id"]
+            isOneToOne: false
+            referencedRelation: "stock_movements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movement_packages_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "stock_packages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_movements: {
+        Row: {
+          balance_after: number
+          balance_before: number
+          cancelled_at: string | null
+          cancelled_by: string | null
+          cancels_movement_id: string | null
+          created_at: string
+          document_id: string | null
+          id: string
+          mov_type: string
+          notes: string
+          party: string
+          product_id: string
+          quantity: number
+          reason: string
+          user_id: string | null
+          user_name: string
+        }
+        Insert: {
+          balance_after?: number
+          balance_before?: number
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cancels_movement_id?: string | null
+          created_at?: string
+          document_id?: string | null
+          id?: string
+          mov_type: string
+          notes?: string
+          party?: string
+          product_id: string
+          quantity: number
+          reason?: string
+          user_id?: string | null
+          user_name?: string
+        }
+        Update: {
+          balance_after?: number
+          balance_before?: number
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cancels_movement_id?: string | null
+          created_at?: string
+          document_id?: string | null
+          id?: string
+          mov_type?: string
+          notes?: string
+          party?: string
+          product_id?: string
+          quantity?: number
+          reason?: string
+          user_id?: string | null
+          user_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_cancels_movement_id_fkey"
+            columns: ["cancels_movement_id"]
+            isOneToOne: false
+            referencedRelation: "stock_movements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "stock_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "stock_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_packages: {
+        Row: {
+          created_at: string
+          current_qty: number
+          entry_date: string
+          entry_document_id: string | null
+          id: string
+          initial_qty: number
+          location_id: string | null
+          notes: string
+          package_code: string
+          product_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          current_qty: number
+          entry_date?: string
+          entry_document_id?: string | null
+          id?: string
+          initial_qty: number
+          location_id?: string | null
+          notes?: string
+          package_code: string
+          product_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          current_qty?: number
+          entry_date?: string
+          entry_document_id?: string | null
+          id?: string
+          initial_qty?: number
+          location_id?: string | null
+          notes?: string
+          package_code?: string
+          product_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_packages_entry_document_id_fkey"
+            columns: ["entry_document_id"]
+            isOneToOne: false
+            referencedRelation: "stock_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_packages_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "stock_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_packages_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "stock_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_products: {
+        Row: {
+          catalog_item_id: string | null
+          color: string
+          created_at: string
+          id: string
+          item_name: string
+          last_movement_at: string | null
+          min_qty: number
+          size_meters: number
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          catalog_item_id?: string | null
+          color: string
+          created_at?: string
+          id?: string
+          item_name: string
+          last_movement_at?: string | null
+          min_qty?: number
+          size_meters: number
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          catalog_item_id?: string | null
+          color?: string
+          created_at?: string
+          id?: string
+          item_name?: string
+          last_movement_at?: string | null
+          min_qty?: number
+          size_meters?: number
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_products_catalog_item_id_fkey"
+            columns: ["catalog_item_id"]
+            isOneToOne: false
+            referencedRelation: "items_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_permissions: {
         Row: {
           can_edit: boolean
@@ -776,6 +1162,57 @@ export type Database = {
       next_stock_entry_number: { Args: never; Returns: string }
       next_stock_exit_number: { Args: never; Returns: string }
       next_stock_inventory_number: { Args: never; Returns: string }
+      sp_actor: { Args: never; Returns: string }
+      sp_adjust: {
+        Args: {
+          _location: string
+          _notes: string
+          _product: string
+          _qty: number
+          _reason: string
+        }
+        Returns: string
+      }
+      sp_balance: { Args: { _product: string }; Returns: number }
+      sp_cancel_movement: {
+        Args: { _movement: string; _reason: string }
+        Returns: string
+      }
+      sp_confirm_entry: { Args: { _doc: Json; _items: Json }; Returns: string }
+      sp_confirm_exit: { Args: { _doc: Json; _items: Json }; Returns: string }
+      sp_get_product: {
+        Args: { _catalog: string; _color: string; _name: string; _size: number }
+        Returns: string
+      }
+      sp_inventory_count: {
+        Args: {
+          _counted: number
+          _location: string
+          _notes: string
+          _product: string
+          _reason: string
+        }
+        Returns: string
+      }
+      sp_require_access: { Args: never; Returns: undefined }
+      sp_set_min_qty: {
+        Args: { _min: number; _product: string }
+        Returns: undefined
+      }
+      sp_touch_package: { Args: { _pkg: string }; Returns: undefined }
+      sp_transfer_package: {
+        Args: { _location: string; _notes: string; _package: string }
+        Returns: string
+      }
+      sp_upsert_location: {
+        Args: {
+          _active: boolean
+          _code: string
+          _description: string
+          _id: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "admin" | "user"
