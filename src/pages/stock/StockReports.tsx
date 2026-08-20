@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,10 +6,19 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Printer } from 'lucide-react';
+import { FileDown, FileSpreadsheet, Printer } from 'lucide-react';
 import { PAINT_COLORS, colorLabel } from '@/lib/stockColors';
+import {
+  exportCsv, exportXlsx, fetchProductsWithBalance, fmtDate, fmtDateTime, docTypeLabel,
+  MOV_LABEL, productLabel, type ProductRow,
+} from '@/lib/stockApi';
 
-type ReportType = 'estoque' | 'entradas' | 'saidas' | 'inventarios';
+type ReportType = 'estoque' | 'entradas' | 'saidas' | 'movimentacoes' | 'minimo' | 'inventario';
+
+const TITLES: Record<ReportType, string> = {
+  estoque: 'Estoque Atual', entradas: 'Entradas', saidas: 'Saídas',
+  movimentacoes: 'Movimentações', minimo: 'Estoque Baixo / Sem Estoque', inventario: 'Inventário',
+};
 
 export default function StockReports() {
   const [type, setType] = useState<ReportType>('estoque');
@@ -17,98 +26,128 @@ export default function StockReports() {
   const [to, setTo] = useState('');
   const [itemFilter, setItemFilter] = useState('');
   const [colorFilter, setColorFilter] = useState('');
-  const [rows, setRows] = useState<any[]>([]);
+  const [products, setProducts] = useState<ProductRow[]>([]);
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [rows, setRows] = useState<(string | number)[][]>([]);
+  const [docs, setDocs] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetchProductsWithBalance().then(r => setProducts(r.products));
+    supabase.from('stock_documents').select('*').then(({ data }) => setDocs((data as any) || []));
+  }, []);
+
+  const prodMap = useMemo(() => new Map(products.map(p => [p.id, p])), [products]);
+  const docMap = useMemo(() => new Map(docs.map(d => [d.id, d])), [docs]);
+
+  const matchProd = (p?: ProductRow) => {
+    if (!p) return false;
+    if (itemFilter && !p.item_name.toLowerCase().includes(itemFilter.toLowerCase())) return false;
+    if (colorFilter && p.color !== colorFilter) return false;
+    return true;
+  };
 
   const generate = async () => {
-    let q: any;
-    if (type === 'estoque') q = supabase.from('stock_balances' as any).select('*').gt('bars_quantity', 0);
-    else if (type === 'entradas') q = supabase.from('stock_entries' as any).select('*').order('created_at', { ascending: false });
-    else if (type === 'saidas') q = supabase.from('stock_exits' as any).select('*').order('created_at', { ascending: false });
-    else q = supabase.from('stock_inventories' as any).select('*').order('created_at', { ascending: false });
-
-    if (type !== 'estoque') {
+    if (type === 'estoque' || type === 'minimo') {
+      const list = products.filter(p => matchProd(p) && (type === 'estoque' ? true : p.status !== 'ok'));
+      setHeaders(['Perfil', 'Comprimento', 'Cor', 'Quantidade', 'Pacotes', 'Mínimo', 'Situação']);
+      setRows(list.map(p => [p.item_name, Number(p.size_meters).toFixed(2), colorLabel(p.color), p.balance,
+        p.packagesCount, p.min_qty, p.status === 'ok' ? 'Em estoque' : p.status === 'baixo' ? 'Estoque baixo' : 'Sem estoque']));
+      return;
+    }
+    if (type === 'inventario') {
+      let q = supabase.from('stock_inventory_counts').select('*').order('created_at', { ascending: false });
       if (from) q = q.gte('created_at', from);
       if (to) q = q.lte('created_at', to + 'T23:59:59');
+      const { data } = await q;
+      const list = ((data as any) || []).filter((h: any) => matchProd(prodMap.get(h.product_id)));
+      setHeaders(['Data', 'Produto', 'Cor', 'Esperado', 'Contado', 'Diferença', 'Motivo', 'Usuário']);
+      setRows(list.map((h: any) => {
+        const p = prodMap.get(h.product_id);
+        return [fmtDateTime(h.created_at), p ? productLabel(p) : '—', p ? colorLabel(p.color) : '—',
+          h.expected_qty, h.counted_qty, h.diff, h.reason, h.user_name];
+      }));
+      return;
     }
-    if (itemFilter) q = q.ilike('item_name', `%${itemFilter}%`);
-    if (colorFilter) q = q.eq('color', colorFilter);
+    let q = supabase.from('stock_movements').select('*').order('created_at', { ascending: false }).limit(5000);
+    if (type === 'entradas') q = q.in('mov_type', ['entrada', 'ajuste_positivo']);
+    if (type === 'saidas') q = q.in('mov_type', ['saida', 'ajuste_negativo']);
+    if (from) q = q.gte('created_at', from);
+    if (to) q = q.lte('created_at', to + 'T23:59:59');
     const { data } = await q;
-    setRows(data || []);
+    const list = ((data as any) || []).filter((m: any) => matchProd(prodMap.get(m.product_id)));
+    setHeaders(['Data', 'Tipo', 'Produto', 'Cor', 'Quantidade', 'Saldo após', 'Documento', 'Usuário', 'Situação']);
+    setRows(list.map((m: any) => {
+      const p = prodMap.get(m.product_id);
+      const d = m.document_id ? docMap.get(m.document_id) : null;
+      return [fmtDateTime(m.created_at), MOV_LABEL[m.mov_type] || m.mov_type, p ? productLabel(p) : '—',
+        p ? colorLabel(p.color) : '—', m.quantity, m.balance_after,
+        d ? `${docTypeLabel(d.doc_type)} ${d.doc_number || ''}`.trim() : '—', m.user_name,
+        m.cancelled_at ? 'Cancelada' : 'Ativa'];
+    }));
   };
 
-  useEffect(() => { generate(); /* eslint-disable-next-line */ }, []);
+  useEffect(() => { if (products.length) generate(); /* eslint-disable-next-line */ }, [products, type]);
 
-  const titles: Record<ReportType, string> = {
-    estoque: 'Estoque Atual', entradas: 'Entradas de Estoque',
-    saidas: 'Saídas de Estoque', inventarios: 'Inventários Realizados',
-  };
-
-  const handlePrint = () => window.print();
+  const qtyIdx = headers.indexOf('Quantidade');
+  const totalQty = qtyIdx >= 0 ? rows.reduce((s, r) => s + (Number(r[qtyIdx]) || 0), 0) : null;
+  const fileName = `relatorio-${type}`;
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="flex justify-between items-start print:hidden">
+      <div className="flex justify-between items-start print:hidden flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Relatórios de Estoque</h1>
-          <p className="text-muted-foreground">Gere e imprima relatórios filtrados</p>
+          <p className="text-muted-foreground">Gere, exporte e imprima</p>
         </div>
-        <Button onClick={handlePrint}><Printer className="h-4 w-4 mr-1" />Imprimir</Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => exportCsv(fileName, headers, rows)}><FileDown className="h-4 w-4 mr-1" />CSV</Button>
+          <Button variant="outline" onClick={() => exportXlsx(fileName, headers, rows)}><FileSpreadsheet className="h-4 w-4 mr-1" />Excel</Button>
+          <Button onClick={() => window.print()}><Printer className="h-4 w-4 mr-1" />PDF / Imprimir</Button>
+        </div>
       </div>
 
       <Card className="print:hidden">
         <CardHeader><CardTitle className="text-lg">Filtros</CardTitle></CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
-            <div className="space-y-1">
-              <Label>Tipo</Label>
-              <Select value={type} onValueChange={v => setType(v as ReportType)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="estoque">Estoque Atual</SelectItem>
-                  <SelectItem value="entradas">Entradas</SelectItem>
-                  <SelectItem value="saidas">Saídas</SelectItem>
-                  <SelectItem value="inventarios">Inventários</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1"><Label>Item (contém)</Label><Input value={itemFilter} onChange={e => setItemFilter(e.target.value)} /></div>
-            <div className="space-y-1">
-              <Label>Cor</Label>
-              <Select value={colorFilter || '__all'} onValueChange={v => setColorFilter(v === '__all' ? '' : v)}>
-                <SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__all">Todas</SelectItem>
-                  {PAINT_COLORS.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1"><Label>De</Label><Input type="date" value={from} onChange={e => setFrom(e.target.value)} disabled={type === 'estoque'} /></div>
-            <div className="space-y-1"><Label>Até</Label><Input type="date" value={to} onChange={e => setTo(e.target.value)} disabled={type === 'estoque'} /></div>
+        <CardContent className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+          <div className="space-y-1"><Label>Relatório</Label>
+            <Select value={type} onValueChange={v => setType(v as ReportType)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{Object.entries(TITLES).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent>
+            </Select>
           </div>
-          <Button onClick={generate} className="mt-4">Gerar</Button>
+          <div className="space-y-1"><Label>Perfil (contém)</Label><Input value={itemFilter} onChange={e => setItemFilter(e.target.value)} /></div>
+          <div className="space-y-1"><Label>Cor</Label>
+            <Select value={colorFilter || '__all'} onValueChange={v => setColorFilter(v === '__all' ? '' : v)}>
+              <SelectTrigger><SelectValue placeholder="Todas" /></SelectTrigger>
+              <SelectContent><SelectItem value="__all">Todas</SelectItem>
+                {PAINT_COLORS.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1"><Label>De</Label><Input type="date" value={from} onChange={e => setFrom(e.target.value)} /></div>
+          <div className="space-y-1"><Label>Até</Label><Input type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
+          <Button className="md:col-span-5 md:w-40" onClick={generate}>Gerar relatório</Button>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-lg">{titles[type]} — {rows.length} registros</CardTitle></CardHeader>
-        <CardContent className="p-0">
+        <CardHeader><CardTitle className="text-lg">{TITLES[type]} — {rows.length} registro(s)</CardTitle></CardHeader>
+        <CardContent className="p-0 overflow-auto">
           <Table>
-            <TableHeader>
-              <TableRow>
-                {type === 'estoque' && (<><TableHead>Item</TableHead><TableHead>Tamanho</TableHead><TableHead>Cor</TableHead><TableHead>Barras</TableHead></>)}
-                {(type === 'entradas' || type === 'saidas') && (<><TableHead>Nº</TableHead><TableHead>Data</TableHead><TableHead>Usuário</TableHead><TableHead>Item</TableHead><TableHead>Tamanho</TableHead><TableHead>Cor</TableHead><TableHead>Pacotes</TableHead><TableHead>Total</TableHead><TableHead>Origem</TableHead></>)}
-                {type === 'inventarios' && (<><TableHead>Nº</TableHead><TableHead>Data</TableHead><TableHead>Usuário</TableHead><TableHead>Item</TableHead><TableHead>Tamanho</TableHead><TableHead>Cor</TableHead><TableHead>Anterior</TableHead><TableHead>Novo</TableHead><TableHead>Ajuste</TableHead></>)}
-              </TableRow>
-            </TableHeader>
+            <TableHeader><TableRow>{headers.map(h => <TableHead key={h} className={h === 'Quantidade' ? 'text-right' : ''}>{h}</TableHead>)}</TableRow></TableHeader>
             <TableBody>
-              {rows.length === 0 ? <TableRow><TableCell colSpan={10} className="text-center py-8 text-muted-foreground">Sem dados</TableCell></TableRow> :
-                rows.map((r, i) => {
-                  if (type === 'estoque') return <TableRow key={i}><TableCell>{r.item_name}</TableCell><TableCell>{Number(r.size_meters).toFixed(3)}m</TableCell><TableCell>{colorLabel(r.color)}</TableCell><TableCell className="font-bold">{r.bars_quantity}</TableCell></TableRow>;
-                  if (type === 'inventarios') return <TableRow key={r.id}><TableCell>#{r.inv_number}</TableCell><TableCell className="text-xs">{new Date(r.created_at).toLocaleString('pt-BR')}</TableCell><TableCell>{r.user_name}</TableCell><TableCell>{r.item_name}</TableCell><TableCell>{Number(r.size_meters).toFixed(3)}m</TableCell><TableCell>{colorLabel(r.color)}</TableCell><TableCell>{r.previous_qty}</TableCell><TableCell>{r.new_qty}</TableCell><TableCell className={r.diff > 0 ? 'text-green-600' : 'text-destructive'}>{r.diff > 0 ? '+' : ''}{r.diff}</TableCell></TableRow>;
-                  const numField = type === 'entradas' ? 'entry_number' : 'exit_number';
-                  return <TableRow key={r.id}><TableCell>#{r[numField]}</TableCell><TableCell className="text-xs">{new Date(r.created_at).toLocaleString('pt-BR')}</TableCell><TableCell>{r.user_name}</TableCell><TableCell>{r.item_name}</TableCell><TableCell>{Number(r.size_meters).toFixed(3)}m</TableCell><TableCell>{colorLabel(r.color)}</TableCell><TableCell>{r.packages_qty}</TableCell><TableCell className="font-bold">{r.total_bars}</TableCell><TableCell>{r.source}</TableCell></TableRow>;
-                })
-              }
+              {rows.length === 0 && <TableRow><TableCell colSpan={headers.length || 1} className="text-center py-8 text-muted-foreground">Nenhum registro.</TableCell></TableRow>}
+              {rows.map((r, i) => (
+                <TableRow key={i}>
+                  {r.map((c, j) => <TableCell key={j} className={headers[j] === 'Quantidade' ? 'text-right' : 'text-sm'}>{c}</TableCell>)}
+                </TableRow>
+              ))}
+              {rows.length > 0 && totalQty != null && (
+                <TableRow className="font-bold bg-muted/50">
+                  {headers.map((h, j) => <TableCell key={j} className={h === 'Quantidade' ? 'text-right' : ''}>
+                    {j === 0 ? 'TOTAL' : h === 'Quantidade' ? totalQty : ''}
+                  </TableCell>)}
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>
