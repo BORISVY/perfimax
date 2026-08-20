@@ -23,13 +23,18 @@ export const MODULES: ModuleDef[] = [
     { key: 'acompanhamento', label: 'Acompanhamento', path: '/acompanhamento' },
   ]},
   { key: 'estoqueMod', label: 'Estoque', screens: [
-    { key: 'geral', label: 'Estoque Geral', path: '/estoque-geral' },
-    { key: 'entrada', label: 'Entrada', path: '/estoque-entrada' },
-    { key: 'saida', label: 'Saída', path: '/estoque-saida' },
-    { key: 'inventario', label: 'Inventário', path: '/estoque-inventario' },
-    { key: 'relatorios', label: 'Relatórios de Estoque', path: '/estoque-relatorios' },
     { key: 'dashboard', label: 'Dashboard de Estoque', path: '/estoque-dashboard' },
+    { key: 'geral', label: 'Estoque Atual', path: '/estoque-geral' },
+    { key: 'entrada', label: 'Entradas', path: '/estoque-entrada' },
+    { key: 'saida', label: 'Saídas', path: '/estoque-saida' },
+    { key: 'pacotes', label: 'Pacotes', path: '/estoque-pacotes' },
+    { key: 'movimentacoes', label: 'Movimentações', path: '/estoque-movimentacoes' },
+    { key: 'inventario', label: 'Inventário', path: '/estoque-inventario' },
+    { key: 'ajustes', label: 'Ajustes', path: '/estoque-ajustes' },
+    { key: 'relatorios', label: 'Relatórios de Estoque', path: '/estoque-relatorios' },
+    { key: 'config', label: 'Configurações de Estoque', path: '/estoque-config' },
   ]},
+
   { key: 'sucata', label: 'Sucata', screens: [
     { key: 'venda', label: 'Venda de Sucata', path: '/sucata' },
   ]},
