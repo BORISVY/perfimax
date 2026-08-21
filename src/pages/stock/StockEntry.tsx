@@ -14,10 +14,10 @@ import ProductPicker, { type PickedProduct } from '@/components/stock/ProductPic
 import { DOC_TYPES_IN, fetchLocations, fmtDate, docTypeLabel, type StockLocation } from '@/lib/stockApi';
 import { usePermissions } from '@/hooks/usePermissions';
 
-interface EntryPkg { qty: number; notes: string }
+interface EntryPkg { count: number; bars: number; notes: string }
 interface EntryItem { product: Partial<PickedProduct>; location_id: string; notes: string; packages: EntryPkg[] }
 
-const emptyItem = (): EntryItem => ({ product: {}, location_id: '', notes: '', packages: [{ qty: 0, notes: '' }] });
+const emptyItem = (): EntryItem => ({ product: {}, location_id: '', notes: '', packages: [{ count: 1, bars: 0, notes: '' }] });
 
 export default function StockEntry() {
   const { can } = usePermissions();
@@ -42,9 +42,12 @@ export default function StockEntry() {
   const setItem = (i: number, patch: Partial<EntryItem>) =>
     setItems(list => list.map((it, idx) => idx === i ? { ...it, ...patch } : it));
 
-  const itemTotal = (it: EntryItem) => it.packages.reduce((s, p) => s + (Number(p.qty) || 0), 0);
+  const groupPkgs = (p: EntryPkg) => Math.max(0, Math.floor(Number(p.count) || 0));
+  const groupBars = (p: EntryPkg) => groupPkgs(p) * (Number(p.bars) || 0);
+  const itemTotal = (it: EntryItem) => it.packages.reduce((s, p) => s + groupBars(p), 0);
+  const itemPkgs = (it: EntryItem) => it.packages.reduce((s, p) => s + (Number(p.bars) > 0 ? groupPkgs(p) : 0), 0);
   const grandTotal = items.reduce((s, it) => s + itemTotal(it), 0);
-  const totalPkgs = items.reduce((s, it) => s + it.packages.filter(p => Number(p.qty) > 0).length, 0);
+  const totalPkgs = items.reduce((s, it) => s + itemPkgs(it), 0);
 
   const reset = () => {
     setDoc({ doc_type: 'nota_fiscal', doc_number: '', doc_series: '', doc_date: '', movement_date: new Date().toISOString().slice(0, 10), party: '', responsible: '', notes: '' });
@@ -59,7 +62,9 @@ export default function StockEntry() {
       catalog_item_id: it.product.catalog_item_id || null,
       item_name: it.product.item_name, size_meters: it.product.size_meters, color: it.product.color,
       location_id: it.location_id || null, notes: it.notes,
-      packages: it.packages.filter(p => Number(p.qty) > 0).map(p => ({ qty: Number(p.qty), notes: p.notes })),
+      packages: it.packages
+        .filter(p => groupPkgs(p) > 0 && Number(p.bars) > 0)
+        .flatMap(p => Array.from({ length: groupPkgs(p) }, () => ({ qty: Number(p.bars), notes: p.notes }))),
     }));
     const { error } = await supabase.rpc('sp_confirm_entry', { _doc: doc as any, _items: payload as any });
     setSaving(false);
