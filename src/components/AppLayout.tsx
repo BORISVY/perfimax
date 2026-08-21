@@ -15,11 +15,14 @@ import { cn } from '@/lib/utils';
 const SCREEN_ICONS: Record<string, any> = {
   '/cadastro': Settings, '/estoque': Package,
   '/notas': FileText, '/recebimentos': ClipboardList, '/acompanhamento': ListChecks,
-  '/estoque-geral': Boxes, '/estoque-entrada': ArrowDown, '/estoque-saida': ArrowUp,
-  '/estoque-inventario': ScanLine, '/estoque-relatorios': Download, '/estoque-dashboard': BarChart3,
+  '/estoque-dashboard': BarChart3, '/estoque-geral': Boxes, '/estoque-entrada': ArrowDown,
+  '/estoque-saida': ArrowUp, '/estoque-pacotes': Package, '/estoque-movimentacoes': ArrowDownUp,
+  '/estoque-inventario': ScanLine, '/estoque-ajustes': Settings, '/estoque-relatorios': Download,
+  '/estoque-config': Settings,
   '/sucata': Recycle, '/conferencia': ClipboardCheck,
   '/dashboard': BarChart3, '/relatorios': Download, '/importacao': FileSpreadsheet,
 };
+
 const MODULE_ICONS: Record<string, any> = {
   itens: Layers, notas: FileText, estoqueMod: Boxes, sucata: Recycle, conferencia: ClipboardCheck, acompMod: BarChart3,
 };
