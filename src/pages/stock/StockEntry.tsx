@@ -151,8 +151,6 @@ export default function StockEntry() {
                   <div className="text-sm font-semibold">Total do item: {itemPkgs(it)} pacote(s) · {itemTotal(it)} barras</div>
                 </div>
               </div>
-
-              </div>
             </CardContent>
           </Card>
         ))}
