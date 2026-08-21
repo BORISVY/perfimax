@@ -126,13 +126,17 @@ export default function StockEntry() {
               </div>
 
               <div className="space-y-2">
-                <Label>Pacotes</Label>
+                <Label>Pacotes (quantidade × barras)</Label>
                 {it.packages.map((p, j) => (
-                  <div key={j} className="flex gap-2 items-center">
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground w-24"><Package className="h-4 w-4" />#{j + 1}</div>
-                    <Input type="number" min={0} className="w-32" placeholder="Barras" value={p.qty || ''}
-                      onChange={e => setItem(i, { packages: it.packages.map((x, y) => y === j ? { ...x, qty: Number(e.target.value) } : x) })} />
-                    <Input placeholder="Observação" value={p.notes}
+                  <div key={j} className="flex flex-wrap gap-2 items-center">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground w-16"><Package className="h-4 w-4" />#{j + 1}</div>
+                    <Input type="number" min={0} className="w-24" placeholder="Qtd pct" value={p.count || ''}
+                      onChange={e => setItem(i, { packages: it.packages.map((x, y) => y === j ? { ...x, count: Number(e.target.value) } : x) })} />
+                    <span className="text-muted-foreground">×</span>
+                    <Input type="number" min={0} className="w-28" placeholder="Barras/pct" value={p.bars || ''}
+                      onChange={e => setItem(i, { packages: it.packages.map((x, y) => y === j ? { ...x, bars: Number(e.target.value) } : x) })} />
+                    <span className="text-sm font-medium w-24">= {groupBars(p)} barras</span>
+                    <Input placeholder="Observação" className="flex-1 min-w-[140px]" value={p.notes}
                       onChange={e => setItem(i, { packages: it.packages.map((x, y) => y === j ? { ...x, notes: e.target.value } : x) })} />
                     <Button variant="ghost" size="icon" disabled={it.packages.length === 1}
                       onClick={() => setItem(i, { packages: it.packages.filter((_, y) => y !== j) })}>
@@ -141,11 +145,13 @@ export default function StockEntry() {
                   </div>
                 ))}
                 <div className="flex items-center justify-between">
-                  <Button variant="outline" size="sm" onClick={() => setItem(i, { packages: [...it.packages, { qty: 0, notes: '' }] })}>
-                    <Plus className="h-4 w-4 mr-1" />Novo pacote
+                  <Button variant="outline" size="sm" onClick={() => setItem(i, { packages: [...it.packages, { count: 1, bars: 0, notes: '' }] })}>
+                    <Plus className="h-4 w-4 mr-1" />Nova linha de pacotes
                   </Button>
-                  <div className="text-sm font-semibold">Total do item: {itemTotal(it)} barras</div>
+                  <div className="text-sm font-semibold">Total do item: {itemPkgs(it)} pacote(s) · {itemTotal(it)} barras</div>
                 </div>
+              </div>
+
               </div>
             </CardContent>
           </Card>
