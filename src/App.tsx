@@ -22,9 +22,14 @@ import Conferences from "./pages/Conferences";
 import StockGeneral from "./pages/stock/StockGeneral";
 import StockEntry from "./pages/stock/StockEntry";
 import StockExit from "./pages/stock/StockExit";
+import StockPackages from "./pages/stock/StockPackages";
+import StockMovements from "./pages/stock/StockMovements";
 import StockInventory from "./pages/stock/StockInventory";
+import StockAdjustments from "./pages/stock/StockAdjustments";
 import StockReports from "./pages/stock/StockReports";
+import StockSettings from "./pages/stock/StockSettings";
 import StockDashboard from "./pages/stock/StockDashboard";
+
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -72,12 +77,17 @@ function AppRoutes() {
       <Route path="/usuarios" element={<ProtectedRoute adminOnly><UsersManagement /></ProtectedRoute>} />
 
       {/* Estoque */}
+      <Route path="/estoque-dashboard" element={<ProtectedRoute><StockDashboard /></ProtectedRoute>} />
       <Route path="/estoque-geral" element={<ProtectedRoute><StockGeneral /></ProtectedRoute>} />
       <Route path="/estoque-entrada" element={<ProtectedRoute><StockEntry /></ProtectedRoute>} />
       <Route path="/estoque-saida" element={<ProtectedRoute><StockExit /></ProtectedRoute>} />
+      <Route path="/estoque-pacotes" element={<ProtectedRoute><StockPackages /></ProtectedRoute>} />
+      <Route path="/estoque-movimentacoes" element={<ProtectedRoute><StockMovements /></ProtectedRoute>} />
       <Route path="/estoque-inventario" element={<ProtectedRoute><StockInventory /></ProtectedRoute>} />
+      <Route path="/estoque-ajustes" element={<ProtectedRoute><StockAdjustments /></ProtectedRoute>} />
       <Route path="/estoque-relatorios" element={<ProtectedRoute><StockReports /></ProtectedRoute>} />
-      <Route path="/estoque-dashboard" element={<ProtectedRoute><StockDashboard /></ProtectedRoute>} />
+      <Route path="/estoque-config" element={<ProtectedRoute><StockSettings /></ProtectedRoute>} />
+
 
       <Route path="*" element={<NotFound />} />
     </Routes>
