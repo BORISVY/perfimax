@@ -63,7 +63,7 @@ export type PermLevel = 'view' | 'edit';
 // Map a route path back to module/screen
 export function findScreen(path: string): { module: ModuleDef; screen: ScreenDef } | null {
   for (const m of MODULES) {
-    const s = m.screens.find(s => s.path === path);
+    const s = m.screens.find(s => s.path && s.path === path);
     if (s) return { module: m, screen: s };
   }
   return null;
