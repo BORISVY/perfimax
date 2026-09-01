@@ -5,7 +5,9 @@ export interface ScreenDef {
   key: string;
   label: string;
   path: string;
+  hidden?: boolean; // permissão sem tela própria no menu
 }
+
 export interface ModuleDef {
   key: string;
   label: string;
