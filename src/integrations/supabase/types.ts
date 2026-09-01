@@ -341,6 +341,33 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_terms: {
+        Row: {
+          active: boolean
+          created_at: string
+          days: number
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          days?: number
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          days?: number
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           approved: boolean
@@ -368,6 +395,287 @@ export type Database = {
           id?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      purchase_audit_logs: {
+        Row: {
+          action: string
+          created_at: string
+          details: string
+          entity: string
+          entity_id: string
+          field: string
+          id: string
+          new_value: string
+          old_value: string
+          reference: string
+          user_id: string | null
+          user_name: string
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          details?: string
+          entity: string
+          entity_id?: string
+          field?: string
+          id?: string
+          new_value?: string
+          old_value?: string
+          reference?: string
+          user_id?: string | null
+          user_name?: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          details?: string
+          entity?: string
+          entity_id?: string
+          field?: string
+          id?: string
+          new_value?: string
+          old_value?: string
+          reference?: string
+          user_id?: string | null
+          user_name?: string
+        }
+        Relationships: []
+      }
+      purchase_categories: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      purchase_request_items: {
+        Row: {
+          catalog_item_id: string | null
+          category: string
+          color: string
+          created_at: string
+          description: string
+          id: string
+          needed_date: string | null
+          notes: string
+          position: number
+          product_code: string
+          quantity: number
+          request_id: string
+          size_meters: number | null
+          specification: string
+          unit: string
+        }
+        Insert: {
+          catalog_item_id?: string | null
+          category?: string
+          color?: string
+          created_at?: string
+          description: string
+          id?: string
+          needed_date?: string | null
+          notes?: string
+          position?: number
+          product_code?: string
+          quantity?: number
+          request_id: string
+          size_meters?: number | null
+          specification?: string
+          unit?: string
+        }
+        Update: {
+          catalog_item_id?: string | null
+          category?: string
+          color?: string
+          created_at?: string
+          description?: string
+          id?: string
+          needed_date?: string | null
+          notes?: string
+          position?: number
+          product_code?: string
+          quantity?: number
+          request_id?: string
+          size_meters?: number | null
+          specification?: string
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_request_items_catalog_item_id_fkey"
+            columns: ["catalog_item_id"]
+            isOneToOne: false
+            referencedRelation: "items_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "purchase_request_items_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      purchase_request_status_history: {
+        Row: {
+          created_at: string
+          from_status: string
+          id: string
+          notes: string
+          request_id: string
+          to_status: string
+          user_id: string | null
+          user_name: string
+        }
+        Insert: {
+          created_at?: string
+          from_status?: string
+          id?: string
+          notes?: string
+          request_id: string
+          to_status: string
+          user_id?: string | null
+          user_name?: string
+        }
+        Update: {
+          created_at?: string
+          from_status?: string
+          id?: string
+          notes?: string
+          request_id?: string
+          to_status?: string
+          user_id?: string | null
+          user_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "purchase_request_status_history_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      purchase_requests: {
+        Row: {
+          cost_center: string
+          created_at: string
+          created_by: string | null
+          department: string
+          id: string
+          justification: string
+          needed_date: string | null
+          notes: string
+          priority: string
+          request_date: string
+          request_number: string
+          requester_id: string | null
+          requester_name: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          cost_center?: string
+          created_at?: string
+          created_by?: string | null
+          department?: string
+          id?: string
+          justification?: string
+          needed_date?: string | null
+          notes?: string
+          priority?: string
+          request_date?: string
+          request_number?: string
+          requester_id?: string | null
+          requester_name?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          cost_center?: string
+          created_at?: string
+          created_by?: string | null
+          department?: string
+          id?: string
+          justification?: string
+          needed_date?: string | null
+          notes?: string
+          priority?: string
+          request_date?: string
+          request_number?: string
+          requester_id?: string | null
+          requester_name?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      purchase_settings: {
+        Row: {
+          approval_tiers: Json
+          created_at: string
+          id: string
+          low_score_threshold: number
+          price_alert_percent: number
+          quotation_due_alert_days: number
+          singleton: boolean
+          updated_at: string
+          weight_delivery: number
+          weight_price: number
+          weight_punctuality: number
+          weight_quality: number
+          weight_service: number
+        }
+        Insert: {
+          approval_tiers?: Json
+          created_at?: string
+          id?: string
+          low_score_threshold?: number
+          price_alert_percent?: number
+          quotation_due_alert_days?: number
+          singleton?: boolean
+          updated_at?: string
+          weight_delivery?: number
+          weight_price?: number
+          weight_punctuality?: number
+          weight_quality?: number
+          weight_service?: number
+        }
+        Update: {
+          approval_tiers?: Json
+          created_at?: string
+          id?: string
+          low_score_threshold?: number
+          price_alert_percent?: number
+          quotation_due_alert_days?: number
+          singleton?: boolean
+          updated_at?: string
+          weight_delivery?: number
+          weight_price?: number
+          weight_punctuality?: number
+          weight_quality?: number
+          weight_service?: number
         }
         Relationships: []
       }
@@ -1076,6 +1384,207 @@ export type Database = {
           },
         ]
       }
+      supplier_contacts: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          is_primary: boolean
+          name: string
+          notes: string
+          phone: string
+          role: string
+          supplier_id: string
+          updated_at: string
+          whatsapp: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string
+          id?: string
+          is_primary?: boolean
+          name: string
+          notes?: string
+          phone?: string
+          role?: string
+          supplier_id: string
+          updated_at?: string
+          whatsapp?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          is_primary?: boolean
+          name?: string
+          notes?: string
+          phone?: string
+          role?: string
+          supplier_id?: string
+          updated_at?: string
+          whatsapp?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_contacts_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_financials: {
+        Row: {
+          account: string
+          agency: string
+          bank: string
+          created_at: string
+          id: string
+          notes: string
+          pix: string
+          supplier_id: string
+          updated_at: string
+        }
+        Insert: {
+          account?: string
+          agency?: string
+          bank?: string
+          created_at?: string
+          id?: string
+          notes?: string
+          pix?: string
+          supplier_id: string
+          updated_at?: string
+        }
+        Update: {
+          account?: string
+          agency?: string
+          bank?: string
+          created_at?: string
+          id?: string
+          notes?: string
+          pix?: string
+          supplier_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_financials_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: true
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      suppliers: {
+        Row: {
+          avg_delivery_days: number
+          categories: string[]
+          city: string
+          cnpj: string
+          code: string
+          complement: string
+          contact_person: string
+          created_at: string
+          created_by: string | null
+          district: string
+          email: string
+          freight: string
+          id: string
+          legal_name: string
+          min_order: number
+          notes: string
+          number: string
+          payment_condition: string
+          payment_term_id: string | null
+          phone: string
+          region: string
+          state: string
+          state_registration: string
+          status: string
+          street: string
+          trade_name: string
+          updated_at: string
+          website: string
+          whatsapp: string
+          zip_code: string
+        }
+        Insert: {
+          avg_delivery_days?: number
+          categories?: string[]
+          city?: string
+          cnpj?: string
+          code?: string
+          complement?: string
+          contact_person?: string
+          created_at?: string
+          created_by?: string | null
+          district?: string
+          email?: string
+          freight?: string
+          id?: string
+          legal_name: string
+          min_order?: number
+          notes?: string
+          number?: string
+          payment_condition?: string
+          payment_term_id?: string | null
+          phone?: string
+          region?: string
+          state?: string
+          state_registration?: string
+          status?: string
+          street?: string
+          trade_name?: string
+          updated_at?: string
+          website?: string
+          whatsapp?: string
+          zip_code?: string
+        }
+        Update: {
+          avg_delivery_days?: number
+          categories?: string[]
+          city?: string
+          cnpj?: string
+          code?: string
+          complement?: string
+          contact_person?: string
+          created_at?: string
+          created_by?: string | null
+          district?: string
+          email?: string
+          freight?: string
+          id?: string
+          legal_name?: string
+          min_order?: number
+          notes?: string
+          number?: string
+          payment_condition?: string
+          payment_term_id?: string | null
+          phone?: string
+          region?: string
+          state?: string
+          state_registration?: string
+          status?: string
+          street?: string
+          trade_name?: string
+          updated_at?: string
+          website?: string
+          whatsapp?: string
+          zip_code?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "suppliers_payment_term_id_fkey"
+            columns: ["payment_term_id"]
+            isOneToOne: false
+            referencedRelation: "payment_terms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_permissions: {
         Row: {
           can_edit: boolean
@@ -1159,6 +1668,7 @@ export type Database = {
         Returns: boolean
       }
       is_approved: { Args: { _user_id: string }; Returns: boolean }
+      next_purchase_request_number: { Args: never; Returns: string }
       next_stock_entry_number: { Args: never; Returns: string }
       next_stock_exit_number: { Args: never; Returns: string }
       next_stock_inventory_number: { Args: never; Returns: string }

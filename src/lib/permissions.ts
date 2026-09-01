@@ -5,7 +5,9 @@ export interface ScreenDef {
   key: string;
   label: string;
   path: string;
+  hidden?: boolean; // permissão sem tela própria no menu
 }
+
 export interface ModuleDef {
   key: string;
   label: string;
@@ -35,9 +37,17 @@ export const MODULES: ModuleDef[] = [
     { key: 'config', label: 'Configurações de Estoque', path: '/estoque-config' },
   ]},
 
+  { key: 'compras', label: 'Compras', screens: [
+    { key: 'solicitacoes', label: 'Solicitações de Compra', path: '/compras/solicitacoes' },
+    { key: 'fornecedores', label: 'Fornecedores', path: '/compras/fornecedores' },
+    { key: 'config', label: 'Configurações de Compras', path: '/compras/config' },
+    { key: 'financeiro', label: 'Dados financeiros do fornecedor', path: '', hidden: true },
+  ]},
+
   { key: 'sucata', label: 'Sucata', screens: [
     { key: 'venda', label: 'Venda de Sucata', path: '/sucata' },
   ]},
+
   { key: 'conferencia', label: 'Conferência', screens: [
     { key: 'gerar', label: 'Gerar Conferência', path: '/conferencia' },
   ]},
@@ -53,7 +63,7 @@ export type PermLevel = 'view' | 'edit';
 // Map a route path back to module/screen
 export function findScreen(path: string): { module: ModuleDef; screen: ScreenDef } | null {
   for (const m of MODULES) {
-    const s = m.screens.find(s => s.path === path);
+    const s = m.screens.find(s => s.path && s.path === path);
     if (s) return { module: m, screen: s };
   }
   return null;
