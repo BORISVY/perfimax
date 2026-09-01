@@ -37,9 +37,17 @@ export const MODULES: ModuleDef[] = [
     { key: 'config', label: 'Configurações de Estoque', path: '/estoque-config' },
   ]},
 
+  { key: 'compras', label: 'Compras', screens: [
+    { key: 'solicitacoes', label: 'Solicitações de Compra', path: '/compras/solicitacoes' },
+    { key: 'fornecedores', label: 'Fornecedores', path: '/compras/fornecedores' },
+    { key: 'config', label: 'Configurações de Compras', path: '/compras/config' },
+    { key: 'financeiro', label: 'Dados financeiros do fornecedor', path: '', hidden: true },
+  ]},
+
   { key: 'sucata', label: 'Sucata', screens: [
     { key: 'venda', label: 'Venda de Sucata', path: '/sucata' },
   ]},
+
   { key: 'conferencia', label: 'Conferência', screens: [
     { key: 'gerar', label: 'Gerar Conferência', path: '/conferencia' },
   ]},
