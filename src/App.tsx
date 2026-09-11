@@ -8,6 +8,8 @@ import { PermissionsProvider, usePermissions } from "@/hooks/usePermissions";
 import { findScreen } from "@/lib/permissions";
 import AppLayout from "@/components/AppLayout";
 import Login from "./pages/Login";
+import ResetPassword from "./pages/ResetPassword";
+
 import Invoices from "./pages/Invoices";
 import Receiving from "./pages/Receiving";
 import StockSummary from "./pages/StockSummary";
