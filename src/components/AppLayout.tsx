@@ -20,16 +20,15 @@ const SCREEN_ICONS: Record<string, any> = {
   '/estoque-saida': ArrowUp, '/estoque-pacotes': Package, '/estoque-movimentacoes': ArrowDownUp,
   '/estoque-inventario': ScanLine, '/estoque-ajustes': Settings, '/estoque-relatorios': Download,
   '/estoque-config': Settings,
+  '/compras/solicitacoes': ClipboardList, '/compras/fornecedores': ShoppingCart, '/compras/config': Settings,
   '/sucata': Recycle, '/conferencia': ClipboardCheck,
   '/dashboard': BarChart3, '/relatorios': Download, '/importacao': FileSpreadsheet,
 };
 
 const MODULE_ICONS: Record<string, any> = {
-  itens: Layers, notas: FileText, estoqueMod: Boxes, sucata: Recycle, conferencia: ClipboardCheck, acompMod: BarChart3,
+  itens: Layers, notas: FileText, estoqueMod: Boxes, compras: ShoppingCart, sucata: Recycle, conferencia: ClipboardCheck, acompMod: BarChart3,
 };
-const MODULE_LABEL_OVERRIDE: Record<string, string> = {
-  estoqueMod: 'Estoque (Em Desenvolvimento)',
-};
+
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
