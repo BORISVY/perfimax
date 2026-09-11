@@ -15,18 +15,62 @@ export default function ResetPassword() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const hash = window.location.hash;
-    if (hash.includes('type=recovery')) {
-      setValid(true);
-      return;
-    }
-    // Fallback: alguns clientes entregam via evento de auth
+    let cancelled = false;
+
+    const run = async () => {
+      const url = new URL(window.location.href);
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+
+      // 1) Formato antigo: tokens no hash (#access_token=...&type=recovery)
+      const accessToken = hashParams.get('access_token');
+      const refreshToken = hashParams.get('refresh_token');
+      if (accessToken && refreshToken) {
+        const { error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        if (!cancelled) setValid(!error);
+        window.history.replaceState({}, '', '/reset-password');
+        return;
+      }
+
+      // 2) Formato PKCE: ?code=...
+      const code = url.searchParams.get('code');
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        if (!cancelled) setValid(!error);
+        window.history.replaceState({}, '', '/reset-password');
+        return;
+      }
+
+      // 3) Formato token_hash: ?token_hash=...&type=recovery
+      const tokenHash = url.searchParams.get('token_hash') || hashParams.get('token_hash');
+      if (tokenHash) {
+        const { error } = await supabase.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash });
+        if (!cancelled) setValid(!error);
+        window.history.replaceState({}, '', '/reset-password');
+        return;
+      }
+
+      // 4) Sessão de recuperação já ativa
+      const { data } = await supabase.auth.getSession();
+      if (data.session) {
+        if (!cancelled) setValid(true);
+        return;
+      }
+
+      if (!cancelled) setValid(false);
+    };
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'PASSWORD_RECOVERY') setValid(true);
     });
-    const t = setTimeout(() => setValid(v => (v === null ? false : v)), 3000);
-    return () => { subscription.unsubscribe(); clearTimeout(t); };
+
+    run();
+
+    return () => { cancelled = true; subscription.unsubscribe(); };
   }, []);
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
