@@ -28,6 +28,10 @@ const SCREEN_ICONS: Record<string, any> = {
 const MODULE_ICONS: Record<string, any> = {
   itens: Layers, notas: FileText, estoqueMod: Boxes, compras: ShoppingCart, sucata: Recycle, conferencia: ClipboardCheck, acompMod: BarChart3,
 };
+const MODULE_LABEL_OVERRIDE: Record<string, string> = {
+  estoqueMod: 'Estoque (Em Desenvolvimento)',
+};
+
 
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
