@@ -96,6 +96,13 @@ function AppRoutes() {
       <Route path="/estoque-relatorios" element={<ProtectedRoute><StockReports /></ProtectedRoute>} />
       <Route path="/estoque-config" element={<ProtectedRoute><StockSettings /></ProtectedRoute>} />
 
+      {/* Compras */}
+      <Route path="/compras/solicitacoes" element={<ProtectedRoute><PurchaseRequests /></ProtectedRoute>} />
+      <Route path="/compras/fornecedores" element={<ProtectedRoute><Suppliers /></ProtectedRoute>} />
+      <Route path="/compras/config" element={<ProtectedRoute><ComprasSettings /></ProtectedRoute>} />
+
+
+
 
       <Route path="*" element={<NotFound />} />
     </Routes>

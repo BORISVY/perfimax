@@ -6,8 +6,9 @@ import { MODULES } from '@/lib/permissions';
 import {
   FileText, Package, BarChart3, Download, Settings, LogOut, Menu, X,
   ClipboardList, Users, ChevronLeft, ChevronRight, ListChecks, Recycle, FileSpreadsheet,
-  ClipboardCheck, ChevronDown, Boxes, Layers, ScanLine, ArrowDownUp, ArrowUp, ArrowDown
+  ClipboardCheck, ChevronDown, Boxes, Layers, ScanLine, ArrowDownUp, ArrowUp, ArrowDown, ShoppingCart
 } from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
