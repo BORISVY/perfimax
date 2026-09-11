@@ -22,7 +22,18 @@ export default function Login() {
     e.preventDefault();
     setLoading(true);
 
-    if (isSignUp) {
+    if (isRecovery) {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) {
+        toast.error('Não foi possível enviar o e-mail de recuperação. Confira o endereço informado.');
+      } else {
+        toast.success('Enviamos um link de recuperação para o seu e-mail. Verifique a caixa de entrada e o spam.');
+        setIsRecovery(false);
+      }
+    } else if (isSignUp) {
+
       const { error } = await signUp(email, password, fullName);
       if (error) {
         toast.error(error.message);
