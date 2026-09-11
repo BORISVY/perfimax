@@ -65,6 +65,8 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/notas" replace /> : <Login />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+
       <Route path="/" element={<Navigate to="/notas" replace />} />
       <Route path="/notas" element={<ProtectedRoute><Invoices /></ProtectedRoute>} />
       <Route path="/recebimentos" element={<ProtectedRoute><Receiving /></ProtectedRoute>} />
