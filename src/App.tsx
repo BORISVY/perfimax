@@ -8,6 +8,8 @@ import { PermissionsProvider, usePermissions } from "@/hooks/usePermissions";
 import { findScreen } from "@/lib/permissions";
 import AppLayout from "@/components/AppLayout";
 import Login from "./pages/Login";
+import ResetPassword from "./pages/ResetPassword";
+
 import Invoices from "./pages/Invoices";
 import Receiving from "./pages/Receiving";
 import StockSummary from "./pages/StockSummary";
@@ -29,6 +31,10 @@ import StockAdjustments from "./pages/stock/StockAdjustments";
 import StockReports from "./pages/stock/StockReports";
 import StockSettings from "./pages/stock/StockSettings";
 import StockDashboard from "./pages/stock/StockDashboard";
+import Suppliers from "./pages/compras/Suppliers";
+import PurchaseRequests from "./pages/compras/PurchaseRequests";
+import ComprasSettings from "./pages/compras/ComprasSettings";
+
 
 import NotFound from "./pages/NotFound";
 
@@ -63,6 +69,8 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/notas" replace /> : <Login />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+
       <Route path="/" element={<Navigate to="/notas" replace />} />
       <Route path="/notas" element={<ProtectedRoute><Invoices /></ProtectedRoute>} />
       <Route path="/recebimentos" element={<ProtectedRoute><Receiving /></ProtectedRoute>} />
@@ -87,6 +95,13 @@ function AppRoutes() {
       <Route path="/estoque-ajustes" element={<ProtectedRoute><StockAdjustments /></ProtectedRoute>} />
       <Route path="/estoque-relatorios" element={<ProtectedRoute><StockReports /></ProtectedRoute>} />
       <Route path="/estoque-config" element={<ProtectedRoute><StockSettings /></ProtectedRoute>} />
+
+      {/* Compras */}
+      <Route path="/compras/solicitacoes" element={<ProtectedRoute><PurchaseRequests /></ProtectedRoute>} />
+      <Route path="/compras/fornecedores" element={<ProtectedRoute><Suppliers /></ProtectedRoute>} />
+      <Route path="/compras/config" element={<ProtectedRoute><ComprasSettings /></ProtectedRoute>} />
+
+
 
 
       <Route path="*" element={<NotFound />} />
