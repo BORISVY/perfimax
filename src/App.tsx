@@ -31,6 +31,10 @@ import StockAdjustments from "./pages/stock/StockAdjustments";
 import StockReports from "./pages/stock/StockReports";
 import StockSettings from "./pages/stock/StockSettings";
 import StockDashboard from "./pages/stock/StockDashboard";
+import Suppliers from "./pages/compras/Suppliers";
+import PurchaseRequests from "./pages/compras/PurchaseRequests";
+import ComprasSettings from "./pages/compras/ComprasSettings";
+
 
 import NotFound from "./pages/NotFound";
 
