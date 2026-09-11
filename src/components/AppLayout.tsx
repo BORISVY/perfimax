@@ -82,7 +82,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
           {MODULES.map(mod => {
-            const visible = mod.screens.filter(s => can(mod.key, s.key, 'view'));
+            const visible = mod.screens.filter(s => !s.hidden && can(mod.key, s.key, 'view'));
             if (visible.length === 0) return null;
             const ModIcon = MODULE_ICONS[mod.key] || Boxes;
             const isOpen = open[mod.key];
