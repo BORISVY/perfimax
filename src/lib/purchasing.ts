@@ -128,6 +128,48 @@ export async function fetchPaymentTerms(): Promise<{ id: string; name: string; d
 export const supplierName = (s?: { trade_name?: string; legal_name?: string } | null) =>
   (s?.trade_name || s?.legal_name || '—');
 
+// ---------- Cotações ----------
+export const QUOTATION_STATUSES = [
+  { value: 'aberta', label: 'Aberta', className: 'bg-primary/15 text-primary' },
+  { value: 'em_analise', label: 'Em análise', className: 'bg-status-andamento/20 text-status-andamento' },
+  { value: 'finalizada', label: 'Finalizada', className: 'bg-status-recebida/20 text-status-recebida' },
+  { value: 'cancelada', label: 'Cancelada', className: 'bg-destructive/15 text-destructive' },
+];
+export const quotationStatusInfo = (v: string) =>
+  QUOTATION_STATUSES.find(s => s.value === v) || QUOTATION_STATUSES[0];
+
+export const QS_STATUSES = [
+  { value: 'nao_enviado', label: 'Não enviado', className: 'bg-muted text-muted-foreground' },
+  { value: 'enviado', label: 'Enviado', className: 'bg-primary/15 text-primary' },
+  { value: 'aguardando', label: 'Aguardando retorno', className: 'bg-status-andamento/20 text-status-andamento' },
+  { value: 'respondeu', label: 'Respondeu', className: 'bg-status-recebida/20 text-status-recebida' },
+  { value: 'recusou', label: 'Recusou', className: 'bg-destructive/15 text-destructive' },
+  { value: 'sem_retorno', label: 'Sem retorno', className: 'bg-destructive/10 text-destructive' },
+  { value: 'vencido', label: 'Vencido', className: 'bg-destructive/10 text-destructive' },
+];
+export const qsStatusInfo = (v: string) => QS_STATUSES.find(s => s.value === v) || QS_STATUSES[0];
+
+export interface QuotationTotals {
+  products: number; freight: number; discount: number; taxes: number; other: number; total: number;
+}
+
+export function supplierTotals(
+  items: { id: string; quantity: number | string }[],
+  responses: Record<string, { unit_price: number | string; available: boolean }>,
+  extras: { freight?: number | string; discount?: number | string; taxes?: number | string; other_costs?: number | string },
+): QuotationTotals {
+  const products = items.reduce((sum, it) => {
+    const r = responses[it.id];
+    if (!r || !r.available) return sum;
+    return sum + Number(it.quantity || 0) * Number(r.unit_price || 0);
+  }, 0);
+  const freight = Number(extras.freight || 0);
+  const discount = Number(extras.discount || 0);
+  const taxes = Number(extras.taxes || 0);
+  const other = Number(extras.other_costs || 0);
+  return { products, freight, discount, taxes, other, total: products + freight + taxes + other - discount };
+}
+
 // ---------- WhatsApp ----------
 export const onlyDigits = (v: string) => (v || '').replace(/\D/g, '');
 
