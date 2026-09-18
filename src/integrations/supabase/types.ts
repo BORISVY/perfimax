@@ -679,6 +679,251 @@ export type Database = {
         }
         Relationships: []
       }
+      quotation_items: {
+        Row: {
+          catalog_item_id: string | null
+          color: string
+          created_at: string
+          description: string
+          id: string
+          position: number
+          quantity: number
+          quotation_id: string
+          request_item_id: string | null
+          size_meters: number | null
+          specification: string
+          unit: string
+        }
+        Insert: {
+          catalog_item_id?: string | null
+          color?: string
+          created_at?: string
+          description?: string
+          id?: string
+          position?: number
+          quantity?: number
+          quotation_id: string
+          request_item_id?: string | null
+          size_meters?: number | null
+          specification?: string
+          unit?: string
+        }
+        Update: {
+          catalog_item_id?: string | null
+          color?: string
+          created_at?: string
+          description?: string
+          id?: string
+          position?: number
+          quantity?: number
+          quotation_id?: string
+          request_item_id?: string | null
+          size_meters?: number | null
+          specification?: string
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotation_items_catalog_item_id_fkey"
+            columns: ["catalog_item_id"]
+            isOneToOne: false
+            referencedRelation: "items_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotation_items_quotation_id_fkey"
+            columns: ["quotation_id"]
+            isOneToOne: false
+            referencedRelation: "quotations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotation_responses: {
+        Row: {
+          available: boolean
+          brand: string
+          created_at: string
+          id: string
+          notes: string
+          quotation_item_id: string
+          quotation_supplier_id: string
+          unit_price: number
+          updated_at: string
+        }
+        Insert: {
+          available?: boolean
+          brand?: string
+          created_at?: string
+          id?: string
+          notes?: string
+          quotation_item_id: string
+          quotation_supplier_id: string
+          unit_price?: number
+          updated_at?: string
+        }
+        Update: {
+          available?: boolean
+          brand?: string
+          created_at?: string
+          id?: string
+          notes?: string
+          quotation_item_id?: string
+          quotation_supplier_id?: string
+          unit_price?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotation_responses_quotation_item_id_fkey"
+            columns: ["quotation_item_id"]
+            isOneToOne: false
+            referencedRelation: "quotation_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotation_responses_quotation_supplier_id_fkey"
+            columns: ["quotation_supplier_id"]
+            isOneToOne: false
+            referencedRelation: "quotation_suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotation_suppliers: {
+        Row: {
+          brand: string
+          created_at: string
+          delivery_days: number
+          discount: number
+          freight: number
+          id: string
+          notes: string
+          other_costs: number
+          payment_condition: string
+          quotation_id: string
+          responded_at: string | null
+          sent_at: string | null
+          sent_by_name: string
+          sent_method: string
+          status: string
+          supplier_id: string
+          taxes: number
+          updated_at: string
+          validity_date: string | null
+        }
+        Insert: {
+          brand?: string
+          created_at?: string
+          delivery_days?: number
+          discount?: number
+          freight?: number
+          id?: string
+          notes?: string
+          other_costs?: number
+          payment_condition?: string
+          quotation_id: string
+          responded_at?: string | null
+          sent_at?: string | null
+          sent_by_name?: string
+          sent_method?: string
+          status?: string
+          supplier_id: string
+          taxes?: number
+          updated_at?: string
+          validity_date?: string | null
+        }
+        Update: {
+          brand?: string
+          created_at?: string
+          delivery_days?: number
+          discount?: number
+          freight?: number
+          id?: string
+          notes?: string
+          other_costs?: number
+          payment_condition?: string
+          quotation_id?: string
+          responded_at?: string | null
+          sent_at?: string | null
+          sent_by_name?: string
+          sent_method?: string
+          status?: string
+          supplier_id?: string
+          taxes?: number
+          updated_at?: string
+          validity_date?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotation_suppliers_quotation_id_fkey"
+            columns: ["quotation_id"]
+            isOneToOne: false
+            referencedRelation: "quotations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotation_suppliers_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          due_date: string | null
+          id: string
+          notes: string
+          quotation_date: string
+          quotation_number: string
+          request_id: string | null
+          status: string
+          title: string
+          updated_at: string
+          user_name: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          due_date?: string | null
+          id?: string
+          notes?: string
+          quotation_date?: string
+          quotation_number: string
+          request_id?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          user_name?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          due_date?: string | null
+          id?: string
+          notes?: string
+          quotation_date?: string
+          quotation_number?: string
+          request_id?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          user_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotations_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       receiving_entries: {
         Row: {
           bars_per_package: number
@@ -1669,6 +1914,7 @@ export type Database = {
       }
       is_approved: { Args: { _user_id: string }; Returns: boolean }
       next_purchase_request_number: { Args: never; Returns: string }
+      next_quotation_number: { Args: never; Returns: string }
       next_stock_entry_number: { Args: never; Returns: string }
       next_stock_exit_number: { Args: never; Returns: string }
       next_stock_inventory_number: { Args: never; Returns: string }
