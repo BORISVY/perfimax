@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -17,6 +17,20 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
+
+  // Se o link de recuperação cair nesta tela, encaminha para a definição de nova senha
+  useEffect(() => {
+    const search = window.location.search;
+    const hash = window.location.hash;
+    const isRecoveryLink =
+      hash.includes('type=recovery') ||
+      search.includes('type=recovery') ||
+      search.includes('token_hash=') ||
+      search.includes('code=');
+    if (isRecoveryLink) {
+      navigate(`/reset-password${search}${hash}`, { replace: true });
+    }
+  }, [navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
