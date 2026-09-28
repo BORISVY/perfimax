@@ -717,6 +717,25 @@ export default function Invoices() {
                 <div className="p-3 bg-muted rounded-lg"><p className="text-xs text-muted-foreground">Peso Total</p><p className="text-lg font-bold">{Number(selectedInvoice.total_weight).toFixed(3)} kg</p></div>
                 <div className="p-3 bg-muted rounded-lg"><p className="text-xs text-muted-foreground">Divergência Total</p><p className="text-lg font-bold">{Number(selectedInvoice.total_divergence_index).toFixed(2)}%</p></div>
               </div>
+              {(() => {
+                const byColor: Record<string, number> = {};
+                invoiceItems.forEach(it => { byColor[it.color] = (byColor[it.color] || 0) + Number(it.weight || 0); });
+                const entries = Object.entries(byColor).sort((a, b) => b[1] - a[1]);
+                if (!entries.length) return null;
+                return (
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-2">Peso por cor de pintura</p>
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                      {entries.map(([color, w]) => (
+                        <div key={color} className="p-3 border rounded-lg">
+                          <p className="text-xs text-muted-foreground">{PAINT_COLORS.find(c => c.value === color)?.label || color}</p>
+                          <p className="font-bold">{w.toFixed(3)} kg</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input placeholder="Filtrar itens por perfil ou cor..." value={itemFilter} onChange={e => setItemFilter(e.target.value)} className="pl-9" />

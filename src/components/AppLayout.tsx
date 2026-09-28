@@ -21,6 +21,7 @@ const SCREEN_ICONS: Record<string, any> = {
   '/estoque-inventario': ScanLine, '/estoque-ajustes': Settings, '/estoque-relatorios': Download,
   '/estoque-config': Settings,
   '/compras/solicitacoes': ClipboardList, '/compras/fornecedores': ShoppingCart, '/compras/config': Settings,
+  '/compras/cotacoes': FileSpreadsheet, '/compras/mapa': BarChart3,
   '/sucata': Recycle, '/conferencia': ClipboardCheck,
   '/dashboard': BarChart3, '/relatorios': Download, '/importacao': FileSpreadsheet,
 };

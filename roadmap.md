@@ -2,6 +2,7 @@
 
 ## Urgente
 - [x] Recuperação de senha na tela de login (link "Esqueci minha senha" + página /reset-password)
+- [x] Peso total por cor na visualização da nota fiscal
 
 
 ## Módulo de Compras (Fase 1 em andamento)
@@ -12,7 +13,7 @@
 - [x] Módulo 'compras' em src/lib/permissions.ts
 - [x] src/pages/compras/ComprasSettings.tsx (categorias, condições de pagamento, pesos, faixas de aprovação)
 - [x] Rotas em src/App.tsx e menu em src/components/AppLayout.tsx
-- [ ] Fase 2: Cotações + Mapa de Cotações
+- [x] Fase 2: Cotações + Mapa de Cotações
 
 - [ ] Fase 3: Negociação, histórico de preços, pedidos
 - [ ] Fase 4: Recebimento + integração com Estoque
