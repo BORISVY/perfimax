@@ -34,6 +34,8 @@ import StockDashboard from "./pages/stock/StockDashboard";
 import Suppliers from "./pages/compras/Suppliers";
 import PurchaseRequests from "./pages/compras/PurchaseRequests";
 import ComprasSettings from "./pages/compras/ComprasSettings";
+import Quotations from "./pages/compras/Quotations";
+import QuotationMap from "./pages/compras/QuotationMap";
 
 
 import NotFound from "./pages/NotFound";
@@ -99,6 +101,8 @@ function AppRoutes() {
       {/* Compras */}
       <Route path="/compras/solicitacoes" element={<ProtectedRoute><PurchaseRequests /></ProtectedRoute>} />
       <Route path="/compras/fornecedores" element={<ProtectedRoute><Suppliers /></ProtectedRoute>} />
+      <Route path="/compras/cotacoes" element={<ProtectedRoute><Quotations /></ProtectedRoute>} />
+      <Route path="/compras/mapa" element={<ProtectedRoute><QuotationMap /></ProtectedRoute>} />
       <Route path="/compras/config" element={<ProtectedRoute><ComprasSettings /></ProtectedRoute>} />
 
 

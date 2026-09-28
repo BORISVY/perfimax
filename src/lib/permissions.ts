@@ -39,6 +39,8 @@ export const MODULES: ModuleDef[] = [
 
   { key: 'compras', label: 'Compras', screens: [
     { key: 'solicitacoes', label: 'Solicitações de Compra', path: '/compras/solicitacoes' },
+    { key: 'cotacoes', label: 'Cotações', path: '/compras/cotacoes' },
+    { key: 'mapa', label: 'Mapa de Cotações', path: '/compras/mapa' },
     { key: 'fornecedores', label: 'Fornecedores', path: '/compras/fornecedores' },
     { key: 'config', label: 'Configurações de Compras', path: '/compras/config' },
     { key: 'financeiro', label: 'Dados financeiros do fornecedor', path: '', hidden: true },
