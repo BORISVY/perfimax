@@ -2,6 +2,7 @@
 
 ## Urgente
 - [x] Recuperação de senha na tela de login (link "Esqueci minha senha" + página /reset-password)
+- [ ] Peso total por cor na visualização da nota fiscal
 
 
 ## Módulo de Compras (Fase 1 em andamento)
