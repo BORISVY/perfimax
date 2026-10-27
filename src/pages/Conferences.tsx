@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Plus, Trash2, Edit, Eye, Printer, Package, Filter, CheckCircle2, RotateCcw } from 'lucide-react';
 import { formatDateBR } from '@/lib/dateUtils';
+import { ItemSearchInput } from '@/components/ItemSearchInput';
 
 const PAINT_COLORS = [
   { value: 'branca', label: 'Branca' },
@@ -432,15 +433,12 @@ export default function Conferences() {
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
                           <div>
                             <Label className="text-xs">Perfil</Label>
-                            <Select value={it.catalog_item_id} onValueChange={v => {
-                              const c = catalogItems.find(c => c.id === v);
-                              updateItem(pi, ii, { catalog_item_id: v, item_name: c?.name || '', size_meters: 0 });
-                            }}>
-                              <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                              <SelectContent>
-                                {catalogItems.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                              </SelectContent>
-                            </Select>
+                            <ItemSearchInput
+                              catalogItems={catalogItems}
+                              selectedId={it.catalog_item_id}
+                              onSelect={c => updateItem(pi, ii, { catalog_item_id: c.id, item_name: c.name, size_meters: 0 })}
+                              onClear={() => updateItem(pi, ii, { catalog_item_id: '', item_name: '', size_meters: 0 })}
+                            />
                           </div>
                           <div>
                             <Label className="text-xs">Tamanho</Label>
