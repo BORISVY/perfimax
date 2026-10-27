@@ -6,11 +6,12 @@ import { MODULES } from '@/lib/permissions';
 import {
   FileText, Package, BarChart3, Download, Settings, LogOut, Menu, X,
   ClipboardList, Users, ChevronLeft, ChevronRight, ListChecks, Recycle, FileSpreadsheet,
-  ClipboardCheck, ChevronDown, Boxes, Layers, ScanLine, ArrowDownUp, ArrowUp, ArrowDown, ShoppingCart
+  ClipboardCheck, ChevronDown, Boxes, Layers, ScanLine, ArrowDownUp, ArrowUp, ArrowDown, ShoppingCart, Sun, Moon
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useTheme } from '@/hooks/useTheme';
 
 // Icons per screen path
 const SCREEN_ICONS: Record<string, any> = {
@@ -36,6 +37,7 @@ const MODULE_LABEL_OVERRIDE: Record<string, string> = {
 
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const { theme, toggleTheme } = useTheme();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { signOut, profile, isAdmin } = useAuth();
@@ -145,6 +147,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <p className="text-xs text-sidebar-foreground/50">{isAdmin ? 'Administrador' : 'Usuário'}</p>
             </div>
           )}
+          <Button variant="ghost" size={collapsed ? "icon" : "default"} onClick={toggleTheme}
+            title={theme === 'dark' ? 'Modo claro' : 'Modo escuro'}
+            className="w-full mb-2 text-sidebar-foreground hover:bg-sidebar-accent">
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {!collapsed && (theme === 'dark' ? ' Modo claro' : ' Modo escuro')}
+          </Button>
           <Button variant="ghost" size={collapsed ? "icon" : "default"} onClick={handleSignOut}
             className="w-full text-sidebar-foreground hover:bg-sidebar-accent">
             <LogOut className="h-4 w-4" />
@@ -157,6 +165,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <header className="flex items-center gap-3 p-4 border-b bg-card lg:hidden">
           <Button variant="ghost" size="icon" onClick={() => setMobileOpen(true)}><Menu className="h-5 w-5" /></Button>
           <h1 className="font-semibold text-foreground">PerfMax</h1>
+          <Button variant="ghost" size="icon" onClick={toggleTheme} className="ml-auto"
+            title={theme === 'dark' ? 'Modo claro' : 'Modo escuro'}>
+            {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+          </Button>
         </header>
         <div className="flex-1 overflow-auto p-4 lg:p-6">{children}</div>
       </main>
