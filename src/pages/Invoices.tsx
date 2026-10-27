@@ -510,10 +510,9 @@ export default function Invoices() {
                                 onSelect={cat => updateItem(index, 'catalog_item_id', cat.id)}
                                 onClear={() => updateItem(index, 'catalog_item_id', '')}
                               />
-                             </div>    
                             </div>
                             {!item.isSplit && (
-                              
+                              <div className="space-y-1">
                                 <Label className="text-xs">Cor</Label>
                                 <Select value={item.color} onValueChange={(v) => updateItem(index, 'color', v)}>
                                   <SelectTrigger><SelectValue /></SelectTrigger>
