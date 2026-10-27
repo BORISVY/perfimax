@@ -15,6 +15,7 @@ import { Plus, Edit, Trash2, Eye, Search, Filter, Split } from 'lucide-react';
 import { formatDateBR } from '@/lib/dateUtils';
 import { logActivity } from '@/lib/activityLogger';
 import type { Database } from '@/integrations/supabase/types';
+import { ItemSearchInput } from '@/components/ItemSearchInput';
 
 type Invoice = Database['public']['Tables']['invoices']['Row'];
 type InvoiceItem = Database['public']['Tables']['invoice_items']['Row'];
@@ -500,29 +501,19 @@ export default function Invoices() {
                             </div>
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <div className="space-y-1">
+
+                             <div>
                               <Label className="text-xs">Perfil</Label>
-                              <div className="relative">
-                                <Input placeholder="Buscar perfil..."
-                                  value={item.catalog_item_id ? catalogItems.find(c => c.id === item.catalog_item_id)?.name || '' : (itemSearches[index] || '')}
-                                  onChange={(e) => { setItemSearches(prev => ({ ...prev, [index]: e.target.value })); setActiveSearchIndex(index); if (item.catalog_item_id) updateItem(index, 'catalog_item_id', ''); }}
-                                  onFocus={() => { setActiveSearchIndex(index); if (!item.catalog_item_id) setItemSearches(prev => ({ ...prev, [index]: prev[index] || '' })); }}
-                                  onBlur={() => setTimeout(() => setActiveSearchIndex(null), 200)}
-                                />
-                                {activeSearchIndex === index && !item.catalog_item_id && (itemSearches[index] || '').length > 0 && (
-                                  <div className="absolute z-10 w-full mt-1 bg-card border rounded-md shadow-lg max-h-40 overflow-y-auto">
-                                    {getFilteredCatalogItems(itemSearches[index] || '').map(cat => (
-                                      <button key={cat.id} className="w-full text-left px-3 py-2 text-sm hover:bg-accent"
-                                        onClick={() => { updateItem(index, 'catalog_item_id', cat.id); setItemSearches(prev => ({ ...prev, [index]: '' })); setActiveSearchIndex(null); }}>
-                                        {cat.name} - {cat.theoretical_weight} kg/m
-                                      </button>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
+                              <ItemSearchInput
+                                catalogItems={catalogItems}
+                                selectedId={item.catalog_item_id}
+                                onSelect={cat => updateItem(index, 'catalog_item_id', cat.id)}
+                                onClear={() => updateItem(index, 'catalog_item_id', '')}
+                              />
+                             </div>    
                             </div>
                             {!item.isSplit && (
-                              <div className="space-y-1">
+                              
                                 <Label className="text-xs">Cor</Label>
                                 <Select value={item.color} onValueChange={(v) => updateItem(index, 'color', v)}>
                                   <SelectTrigger><SelectValue /></SelectTrigger>
