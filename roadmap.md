@@ -1,5 +1,13 @@
 # Roadmap
 
+## OpenWork e assistente de IA (aguardando aprovação do plano)
+- [x] Análise inicial da arquitetura, permissões, banco e compatibilidade documentada
+- [ ] Documentar conexão da OpenWork ao MCP oficial do Lovable
+- [ ] Confirmar instalação local e vínculo autorizado de usuários à empresa antes de liberar dados ao assistente
+- [ ] Implementar assistente somente leitura com histórico privado e fontes
+- [ ] Integrar processamento local, documentos e propostas com confirmação
+- [ ] Testar segurança, cálculos e fluxo completo sem publicar
+
 ## Urgente
 - [x] Recuperação de senha na tela de login (link "Esqueci minha senha" + página /reset-password)
 - [x] Peso total por cor na visualização da nota fiscal
