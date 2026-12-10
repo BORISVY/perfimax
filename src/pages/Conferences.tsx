@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -10,9 +10,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { Plus, Trash2, Edit, Eye, Printer, Package, Filter, CheckCircle2, RotateCcw } from 'lucide-react';
+import { Plus, Trash2, Edit, Eye, Printer, Package, Filter, Upload, Paperclip, Download, FileX2, Loader2 } from 'lucide-react';
 import { formatDateBR } from '@/lib/dateUtils';
 import { ItemSearchInput } from '@/components/ItemSearchInput';
+import {
+  CONFERENCE_ATTACHMENT_ACCEPT,
+  CONFERENCE_ATTACHMENT_BUCKET,
+  conferenceAttachmentPath,
+  conferenceStatus,
+  isPdfAttachment,
+  validateConferenceAttachment,
+} from '@/lib/conferenceAttachment';
 
 const PAINT_COLORS = [
   { value: 'branca', label: 'Branca' },
@@ -43,6 +51,10 @@ export default function Conferences() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [viewing, setViewing] = useState<any>(null);
   const [printing, setPrinting] = useState<any>(null);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const [attachmentView, setAttachmentView] = useState<{ conf: any; url: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadTargetRef = useRef<any>(null);
 
   const [conferenceDate, setConferenceDate] = useState(new Date().toISOString().substring(0, 10));
   const [paintingCompany, setPaintingCompany] = useState('');
@@ -158,16 +170,16 @@ export default function Conferences() {
       conferente,
       color_count: colorCount,
       pallet_count: pallets.length,
-      status: 'pendente',
-      created_by: user.id,
     };
 
     let confId = editingId;
     if (editingId) {
-      await supabase.from('conferences').update(payload).eq('id', editingId);
+      // Sem status/created_by: editar não reabre conferência com anexo nem troca o dono.
+      const { error } = await supabase.from('conferences').update(payload).eq('id', editingId);
+      if (error) { toast.error('Erro ao salvar: ' + error.message); return; }
       await supabase.from('conference_pallets').delete().eq('conference_id', editingId);
     } else {
-      const { data, error } = await supabase.from('conferences').insert(payload).select().single();
+      const { data, error } = await supabase.from('conferences').insert({ ...payload, status: 'pendente', created_by: user.id }).select().single();
       if (error || !data) { toast.error('Erro ao salvar'); return; }
       confId = data.id;
     }
@@ -197,18 +209,115 @@ export default function Conferences() {
     fetchAll();
   };
 
-  const deleteConference = async (id: string) => {
+  const deleteConference = async (conf: any) => {
     if (!confirm('Excluir esta conferência?')) return;
-    await supabase.from('conferences').delete().eq('id', id);
+    if (conf.attachment_path) {
+      await supabase.storage.from(CONFERENCE_ATTACHMENT_BUCKET).remove([conf.attachment_path]);
+    }
+    const { error } = await supabase.from('conferences').delete().eq('id', conf.id);
+    if (error) { toast.error(error.message); return; }
     toast.success('Excluída');
     fetchAll();
   };
 
-  const toggleConferenceStatus = async (conf: any) => {
-    const newStatus = conf.status === 'concluida' ? 'pendente' : 'concluida';
-    const { error } = await supabase.from('conferences').update({ status: newStatus }).eq('id', conf.id);
+  const pickAttachment = (conf: any) => {
+    uploadTargetRef.current = conf;
+    fileInputRef.current?.click();
+  };
+
+  const handleAttachmentFile = async (file: File | undefined) => {
+    const conf = uploadTargetRef.current;
+    uploadTargetRef.current = null;
+    if (!file || !conf || !user) return;
+    const invalid = validateConferenceAttachment(file);
+    if (invalid) { toast.error(invalid); return; }
+
+    setUploadingId(conf.id);
+    try {
+      const path = conferenceAttachmentPath(conf.id, file.name, crypto.randomUUID());
+      const { error: upError } = await supabase.storage
+        .from(CONFERENCE_ATTACHMENT_BUCKET)
+        .upload(path, file, { upsert: false, contentType: file.type });
+      if (upError) { toast.error('Erro ao enviar anexo: ' + upError.message); return; }
+
+      const { error } = await supabase.from('conferences').update({
+        attachment_path: path,
+        attachment_name: file.name,
+        attachment_mime: file.type,
+        attachment_size: file.size,
+        attachment_uploaded_at: new Date().toISOString(),
+        attachment_uploaded_by: user.id,
+        status: 'concluida',
+      }).eq('id', conf.id);
+      if (error) {
+        await supabase.storage.from(CONFERENCE_ATTACHMENT_BUCKET).remove([path]);
+        toast.error('Erro ao gravar anexo: ' + error.message);
+        return;
+      }
+      toast.success('Anexo enviado — conferência concluída');
+      fetchAll();
+    } finally {
+      setUploadingId(null);
+    }
+  };
+
+  const signedAttachmentUrl = async (conf: any, download = false): Promise<string | null> => {
+    if (!conf.attachment_path) return null;
+    const { data, error } = await supabase.storage
+      .from(CONFERENCE_ATTACHMENT_BUCKET)
+      .createSignedUrl(conf.attachment_path, 3600, download ? { download: conf.attachment_name || true } : undefined);
+    if (error || !data) { toast.error('Erro ao abrir anexo: ' + (error?.message || 'sem URL')); return null; }
+    return data.signedUrl;
+  };
+
+  const viewAttachment = async (conf: any) => {
+    const url = await signedAttachmentUrl(conf);
+    if (url) setAttachmentView({ conf, url });
+  };
+
+  const downloadAttachment = async (conf: any) => {
+    const url = await signedAttachmentUrl(conf, true);
+    if (!url) return;
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = conf.attachment_name || 'anexo';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  const printAttachment = async (conf: any) => {
+    const w = window.open('', '_blank');
+    if (!w) { toast.error('Permita pop-ups'); return; }
+    const url = await signedAttachmentUrl(conf);
+    if (!url) { w.close(); return; }
+    if (isPdfAttachment(conf.attachment_mime, conf.attachment_name)) {
+      w.location.href = url;
+      return;
+    }
+    w.document.write(`<html><head><title>${conf.attachment_name || 'Anexo'}</title><style>body{margin:0}img{max-width:100%}</style></head><body><img src="${url}" onload="window.print()" /></body></html>`);
+    w.document.close();
+  };
+
+  const deleteAttachment = async (conf: any) => {
+    if (!conf.attachment_path) return;
+    if (!confirm('Excluir o anexo? A conferência volta para pendente.')) return;
+    const { error: rmError } = await supabase.storage
+      .from(CONFERENCE_ATTACHMENT_BUCKET)
+      .remove([conf.attachment_path]);
+    if (rmError) { toast.error('Erro ao excluir anexo: ' + rmError.message); return; }
+    const { error } = await supabase.from('conferences').update({
+      attachment_path: null,
+      attachment_name: null,
+      attachment_mime: null,
+      attachment_size: null,
+      attachment_uploaded_at: null,
+      attachment_uploaded_by: null,
+      status: 'pendente',
+    }).eq('id', conf.id);
     if (error) { toast.error(error.message); return; }
-    toast.success(newStatus === 'concluida' ? 'Conferência concluída' : 'Conferência reaberta');
+    setAttachmentView(null);
+    toast.success('Anexo excluído — conferência pendente');
     fetchAll();
   };
 
@@ -329,6 +438,14 @@ export default function Conferences() {
         </Card>
       )}
 
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={CONFERENCE_ATTACHMENT_ACCEPT}
+        className="hidden"
+        onChange={e => { handleAttachmentFile(e.target.files?.[0]); e.target.value = ''; }}
+      />
+
       <Card>
         <CardHeader><CardTitle>Conferências Cadastradas</CardTitle></CardHeader>
         <CardContent>
@@ -345,12 +462,13 @@ export default function Conferences() {
                   <TableHead>Total Barras</TableHead>
                   <TableHead>Cores</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Anexo</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.length === 0 && (
-                  <TableRow><TableCell colSpan={10} className="text-center text-muted-foreground py-8">Nenhuma conferência cadastrada</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={11} className="text-center text-muted-foreground py-8">Nenhuma conferência cadastrada</TableCell></TableRow>
                 )}
                 {filtered.map(c => {
                   const s = summary(c);
@@ -364,17 +482,27 @@ export default function Conferences() {
                       <TableCell className="text-xs max-w-[160px] truncate">{s.palletNames}</TableCell>
                       <TableCell>{s.totalBars}</TableCell>
                       <TableCell>{c.color_count}</TableCell>
-                      <TableCell><Badge variant={c.status === 'concluida' ? 'default' : c.status === 'gerada' ? 'default' : 'secondary'}>{c.status}</Badge></TableCell>
+                      <TableCell><Badge variant={conferenceStatus(c) === 'concluida' ? 'default' : 'secondary'}>{conferenceStatus(c)}</Badge></TableCell>
+                      <TableCell className="text-xs max-w-[160px] truncate" title={c.attachment_name || undefined}>{c.attachment_name || 'Sem anexo'}</TableCell>
                       <TableCell className="text-right space-x-1">
                         <Button size="icon" variant="ghost" onClick={() => setViewing(c)} title="Visualizar"><Eye className="h-4 w-4" /></Button>
                         <Button size="icon" variant="ghost" onClick={() => openEdit(c)} title="Editar"><Edit className="h-4 w-4" /></Button>
                         <Button size="icon" variant="ghost" onClick={() => setPrinting(c)} title="Imprimir"><Printer className="h-4 w-4" /></Button>
-                        <Button size="icon" variant="ghost" onClick={() => toggleConferenceStatus(c)} title={c.status === 'concluida' ? 'Reabrir' : 'Concluir'}>
-                          {c.status === 'concluida'
-                            ? <RotateCcw className="h-4 w-4 text-amber-600" />
-                            : <CheckCircle2 className="h-4 w-4 text-green-600" />}
-                        </Button>
-                        <Button size="icon" variant="ghost" onClick={() => deleteConference(c.id)} title="Excluir"><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                        {c.attachment_path ? (
+                          <>
+                            <Button size="icon" variant="ghost" onClick={() => viewAttachment(c)} title="Visualizar anexo"><Paperclip className="h-4 w-4 text-green-600" /></Button>
+                            <Button size="icon" variant="ghost" onClick={() => downloadAttachment(c)} title="Baixar anexo"><Download className="h-4 w-4" /></Button>
+                            <Button size="icon" variant="ghost" onClick={() => printAttachment(c)} title="Imprimir anexo"><Printer className="h-4 w-4" /></Button>
+                            <Button size="icon" variant="ghost" onClick={() => deleteAttachment(c)} title="Excluir anexo (volta para pendente)"><FileX2 className="h-4 w-4 text-destructive" /></Button>
+                          </>
+                        ) : (
+                          <Button size="icon" variant="ghost" disabled={uploadingId === c.id} onClick={() => pickAttachment(c)} title="Importar foto ou PDF para concluir">
+                            {uploadingId === c.id
+                              ? <Loader2 className="h-4 w-4 animate-spin" />
+                              : <Upload className="h-4 w-4 text-green-600" />}
+                          </Button>
+                        )}
+                        <Button size="icon" variant="ghost" onClick={() => deleteConference(c)} title="Excluir conferência"><Trash2 className="h-4 w-4 text-destructive" /></Button>
                       </TableCell>
                     </TableRow>
                   );
@@ -534,6 +662,35 @@ export default function Conferences() {
                 </Card>
               ))}
             </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Attachment Dialog */}
+      <Dialog open={!!attachmentView} onOpenChange={v => !v && setAttachmentView(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="truncate">{attachmentView?.conf.attachment_name || 'Anexo da conferência'}</DialogTitle>
+          </DialogHeader>
+          {attachmentView && (
+            isPdfAttachment(attachmentView.conf.attachment_mime, attachmentView.conf.attachment_name) ? (
+              <iframe title="Anexo PDF" src={attachmentView.url} className="w-full h-[70vh] border rounded" />
+            ) : (
+              <img alt={attachmentView.conf.attachment_name || 'Anexo'} src={attachmentView.url} className="max-w-full mx-auto rounded" />
+            )
+          )}
+          {attachmentView && (
+            <DialogFooter>
+              <Button variant="outline" onClick={() => downloadAttachment(attachmentView.conf)}>
+                <Download className="h-4 w-4 mr-2" />Baixar
+              </Button>
+              <Button variant="outline" onClick={() => printAttachment(attachmentView.conf)}>
+                <Printer className="h-4 w-4 mr-2" />Imprimir
+              </Button>
+              <Button variant="destructive" onClick={() => deleteAttachment(attachmentView.conf)}>
+                <FileX2 className="h-4 w-4 mr-2" />Excluir anexo
+              </Button>
+            </DialogFooter>
           )}
         </DialogContent>
       </Dialog>
